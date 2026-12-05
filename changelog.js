@@ -4,6 +4,14 @@
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.16.1
+
+### Added
+- Travel Helper: the card under a country now shows when you would **arrive** (and the one-way flight time) above the round trip and the time you are back.
+
+### Changed
+- Travel Helper: the country list and its card are taller (46% of the screen instead of 30%), so the trip plan fits without scrolling. The Stocks box is unchanged.
+
 ## 0.16.0
 
 ### Added

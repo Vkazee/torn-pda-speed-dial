@@ -1,4 +1,4 @@
-// Speed Dial module: Travel Helper v0.7.1
+// Speed Dial module: Travel Helper v0.7.2
 // One-way and round-trip flight time, the time you will be back, and warnings when your status,
 // bars or cooldowns clash with the trip. The Stocks box shows foreign shop stock with profit
 // (YATA first, Prometheus as fallback); sort by Profit, Value or Per hour (profit x carry / round trip), with your carry
@@ -376,7 +376,7 @@
     #sdial .trv .foot{margin:6px 0 0;padding-top:6px;border-top:1px solid #2c2c2c}
     #sdial .trv button{flex:1;height:var(--sd-h);border-radius:8px;border:1px solid var(--sd-line);background:var(--sd-bg2);color:var(--sd-text2);font-size:12px;padding:0 4px}
     #sdial .trv button:active{background:var(--sd-hov)}
-    #sdial .trv .list{max-height:30vh;overflow-y:auto;touch-action:pan-y}
+    #sdial .trv .list{max-height:46vh;overflow-y:auto;touch-action:pan-y}
     #sdial .trv .cr{display:flex;align-items:center;min-height:34px;box-sizing:border-box;padding:6px 10px;border-radius:8px;margin-bottom:3px;background:var(--sd-bg2);border-left:3px solid var(--st,#5a5a5a)}
     #sdial .trv .cr:active{background:var(--sd-hov)}
     #sdial .trv .cr.sel{background:#2a3140}
@@ -514,7 +514,9 @@
 
     function detailHtml(d) {
       const secs = oneWay(d) * 120 + S.stay * 60;
-      let h = '<div>Round trip <b>' + SD.dur(secs) + '</b> \u00b7 back \u2248 <b>' + SD.hhmm(Date.now() + secs * 1000) + '</b></div>' +
+      const one = oneWay(d) * 60, now = Date.now();
+      let h = '<div>Arrive \u2248 <b>' + SD.hhmm(now + one * 1000) + '</b> \u00b7 ' + SD.dur(one) + ' flight</div>' +
+        '<div>Round trip <b>' + SD.dur(secs) + '</b> \u00b7 back \u2248 <b>' + SD.hhmm(now + secs * 1000) + '</b></div>' +
         '<div class="sub">' + (S.stay ? 'incl. ' + S.stay + 'm stay \u00b7 ' : '') + '\u00b13% flight variance</div>';
       h += planHtml(d);
       h += SD.peek() ? warnHtml(warns(secs, true)) : '<div class="w info">Status and cooldown checks need the API</div>';

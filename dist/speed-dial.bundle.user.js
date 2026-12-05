@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Speed Dial (bundle)
 // @namespace    speeddial
-// @version      0.16.0
+// @version      0.16.1
 // @description  One floating circle for Torn PDA. Tap it to fan out your tools (Item Dock, Travel Helper). Each tool only runs while its panel is open. Page features run only while switched on in Settings.
 // @match        https://www.torn.com/*
 // @run-at       document-start
@@ -142,7 +142,7 @@ try {
 
     if (typeof window.__sdInit === 'function') { const init = window.__sdInit; window.__sdInit = null; try { await init(); } catch (e) {} }
 try {
-// Speed Dial core v0.16.0
+// Speed Dial core v0.16.1
 // One floating circle. Tap it and one circle per module fans out. Tap a module circle to open or close its floating window.
 // A module may also be a shortcut circle: { emoji, href } opens a page on tap instead of a panel.
 // At most 3 modules are shown as circles (default: Item Dock, Travel Helper, Targets). Everything else (calculator, your shortcuts, new modules)
@@ -154,7 +154,7 @@ try {
   if (window.SpeedDial) return;
 
   let KEY = '';   // the API key lives only in this closure, NOT on window.SpeedDial (page scripts could read it there)
-  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.16.0' };
+  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.16.1' };
   const POS = 'speedDial.pos1';
   const DK = 'speedDial.data1';
   const TTL = 30000;
@@ -1547,7 +1547,7 @@ try {
 } catch (e) { console.error('Speed Dial: modules/itemdock.js:', e); try { window.SpeedDial && window.SpeedDial.log('boot', 'modules/itemdock.js failed: ' + (e && e.message || e), 'e'); } catch (x) { /* log not ready yet */ } }
 
 try {
-// Speed Dial module: Travel Helper v0.7.1
+// Speed Dial module: Travel Helper v0.7.2
 // One-way and round-trip flight time, the time you will be back, and warnings when your status,
 // bars or cooldowns clash with the trip. The Stocks box shows foreign shop stock with profit
 // (YATA first, Prometheus as fallback); sort by Profit, Value or Per hour (profit x carry / round trip), with your carry
@@ -1925,7 +1925,7 @@ try {
     #sdial .trv .foot{margin:6px 0 0;padding-top:6px;border-top:1px solid #2c2c2c}
     #sdial .trv button{flex:1;height:var(--sd-h);border-radius:8px;border:1px solid var(--sd-line);background:var(--sd-bg2);color:var(--sd-text2);font-size:12px;padding:0 4px}
     #sdial .trv button:active{background:var(--sd-hov)}
-    #sdial .trv .list{max-height:30vh;overflow-y:auto;touch-action:pan-y}
+    #sdial .trv .list{max-height:46vh;overflow-y:auto;touch-action:pan-y}
     #sdial .trv .cr{display:flex;align-items:center;min-height:34px;box-sizing:border-box;padding:6px 10px;border-radius:8px;margin-bottom:3px;background:var(--sd-bg2);border-left:3px solid var(--st,#5a5a5a)}
     #sdial .trv .cr:active{background:var(--sd-hov)}
     #sdial .trv .cr.sel{background:#2a3140}
@@ -2063,7 +2063,9 @@ try {
 
     function detailHtml(d) {
       const secs = oneWay(d) * 120 + S.stay * 60;
-      let h = '<div>Round trip <b>' + SD.dur(secs) + '</b> \u00b7 back \u2248 <b>' + SD.hhmm(Date.now() + secs * 1000) + '</b></div>' +
+      const one = oneWay(d) * 60, now = Date.now();
+      let h = '<div>Arrive \u2248 <b>' + SD.hhmm(now + one * 1000) + '</b> \u00b7 ' + SD.dur(one) + ' flight</div>' +
+        '<div>Round trip <b>' + SD.dur(secs) + '</b> \u00b7 back \u2248 <b>' + SD.hhmm(now + secs * 1000) + '</b></div>' +
         '<div class="sub">' + (S.stay ? 'incl. ' + S.stay + 'm stay \u00b7 ' : '') + '\u00b13% flight variance</div>';
       h += planHtml(d);
       h += SD.peek() ? warnHtml(warns(secs, true)) : '<div class="w info">Status and cooldown checks need the API</div>';
@@ -3999,6 +4001,14 @@ try {
 # Changelog
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
+
+## 0.16.1
+
+### Added
+- Travel Helper: the card under a country now shows when you would **arrive** (and the one-way flight time) above the round trip and the time you are back.
+
+### Changed
+- Travel Helper: the country list and its card are taller (46% of the screen instead of 30%), so the trip plan fits without scrolling. The Stocks box is unchanged.
 
 ## 0.16.0
 
