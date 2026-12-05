@@ -2,6 +2,19 @@
 
 The release version is the first line of `core.js`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.16.0
+
+### Added
+- **Settings > About** (the last page of the Settings menu). Three tabs:
+  - **Modules**: every tool and page feature with a one-line explanation (tap a row), built from what is installed, so new tools appear by themselves.
+  - **What's new**: this changelog. It opens first when a new version has not been looked at yet; a dot on the menu button and the About row shows that.
+  - **Info**: version, API key and storage status, the hosts Speed Dial talks to, credits.
+- `build.sh` now creates `changelog.js` from `CHANGELOG.md`, so the changelog is written once.
+- Travel Helper: the country picker shows when you would arrive (for example `arrive 01:46 PM`) next to the flight time.
+
+### Changed
+- Travel Helper: Carry and Cash are no longer in the Stocks box. They are set from the trip plan under a country (**Carry ... Edit**).
+
 ## 0.15.3
 
 ### Added

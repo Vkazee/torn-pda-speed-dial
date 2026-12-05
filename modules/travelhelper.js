@@ -1,8 +1,8 @@
-// Speed Dial module: Travel Helper v0.7.0
+// Speed Dial module: Travel Helper v0.7.1
 // One-way and round-trip flight time, the time you will be back, and warnings when your status,
 // bars or cooldowns clash with the trip. The Stocks box shows foreign shop stock with profit
 // (YATA first, Prometheus as fallback); sort by Profit, Value or Per hour (profit x carry / round trip), with your carry
-// capacity and cash as settings. Tapping a country shows a trip plan (what to bring, profit, per hour) and offers "Go to travel agency", which only opens
+// capacity and cash as settings (edit them from the trip plan). Tapping a country shows a trip plan (what to bring, profit, per hour) and offers "Go to travel agency", which only opens
 // Torn's travel page (nothing on that page is read or clicked). Below level 15 the whole panel shows only a red notice.
 // Nothing runs until the panel is opened.
 (function () {
@@ -171,9 +171,10 @@
   }
 
   function planHtml(d) {
-    const head = '<div class="tp">', tail = '</div>';
-    if (!stk.rows) return head + '<div class="sub">' + SD.esc(stkLoading ? 'Loading stock...' : (stkErr || 'Stock not loaded')) + '</div>' + tail;
-    if (!Object.keys(mv.v).length) return head + '<div class="sub">' + (SD.hasKey ? 'Values unavailable, no trip plan' : 'No API key: no trip plan') + '</div>' + tail;
+    const head = '<div class="tp">';
+    const tail = '<button class="tset">Carry ' + S.cap + ' \u00b7 Cash ' + (S.cash ? money(S.cash) : 'no limit') + ' \u00b7 Edit</button></div>';
+    if (!stk.rows) return head + '<div class="sub">' + SD.esc(stkLoading ? 'Loading stock...' : (stkErr || 'Stock not loaded')) + '</div></div>';
+    if (!Object.keys(mv.v).length) return head + '<div class="sub">' + (SD.hasKey ? 'Values unavailable, no trip plan' : 'No API key: no trip plan') + '</div></div>';
     const pl = plan(d), h = hours(d);
     if (!pl.picks.length) return head + '<div class="sub">Nothing profitable in stock here</div>' + tail;
     const shown = pl.picks.slice(0, 3).map(x => SD.esc(x.name) + ' \u00d7' + x.k).join(' \u00b7 ') + (pl.picks.length > 3 ? ' +' + (pl.picks.length - 3) + ' more' : '');
@@ -184,6 +185,53 @@
       '<div class="pk2">' + shown + '</div>' +
       '<div class="sub">' + pl.n + '/' + S.cap + ' items' + (pl.n < S.cap ? (pl.cashLim ? ' \u00b7 limited by cash' : ' \u00b7 limited by stock') : '') + ' \u00b7 ticket not included</div>' +
       tail;
+  }
+
+  // ---------- pop-ups (same look as the Targets sort pop-up): the screen dims, one card, Cancel ----------
+  let pop = null;
+  const closePop = () => { if (pop) { pop.remove(); pop = null; } };
+  function showPop(inner, onTap) {
+    closePop();
+    const t = document.createElement('div');
+    t.className = 'tvpop';
+    t.innerHTML = '<div class="tc" role="dialog">' + inner + '</div>';
+    t.addEventListener('click', e => {
+      if (e.target === t || e.target.closest('.cx')) { closePop(); return; }
+      onTap(e);
+    });
+    (document.getElementById('sdial') || document.body).appendChild(t);
+    pop = t;
+    return t;
+  }
+  // opts: [{ k, l, d (small text under the label), r (right side), r2 (small text under r) }]
+  function openPick(title, opts, cur, pick) {
+    const t = showPop('<div class="th">' + SD.esc(title) + '</div><div class="tl">' +
+      opts.map(o => '<button class="op' + (o.k === cur ? ' on' : '') + '" data-k="' + SD.esc(o.k) + '"><i></i><span>' + SD.esc(o.l) +
+        (o.d ? '<small>' + SD.esc(o.d) + '</small>' : '') + '</span>' +
+        (o.r ? '<em>' + SD.esc(o.r) + (o.r2 ? '<small>' + SD.esc(o.r2) + '</small>' : '') + '</em>' : '') + '</button>').join('') +
+      '</div><button class="cx">Cancel</button>', e => {
+      const op = e.target.closest('.op');
+      if (op) { const k = op.dataset.k; closePop(); pick(k); }
+    });
+    const tl = t.querySelector('.tl'), on = t.querySelector('.op.on');
+    if (tl && on) tl.scrollTop = Math.max(0, on.offsetTop - (tl.clientHeight - on.offsetHeight) / 2);
+  }
+  // carry capacity and cash: set once, used by Per hour and the trip plan
+  function openTrip() {
+    const t = showPop('<div class="th">Trip settings</div>' +
+      '<label class="fld">Carry (items you can carry)<input class="ic" type="text" inputmode="numeric" autocomplete="off"></label>' +
+      '<label class="fld">Cash to spend<input class="is" type="text" autocomplete="off" autocapitalize="off" placeholder="no limit, e.g. 20m"></label>' +
+      '<div class="hint">Used for Per hour and the trip plan. Cash only limits how much the plan buys.</div>' +
+      '<button class="ok">Save</button><button class="cx">Cancel</button>', e => {
+      if (!e.target.closest('.ok')) return;
+      const n = Math.floor(+String(t.querySelector('.ic').value).replace(/[^\d.]/g, ''));
+      const sv = t.querySelector('.is').value.trim(), c = sv === '' ? 0 : parseMoney(sv);
+      if (!(n >= 1 && n <= 999)) { SD.toast('Carry must be a whole number, 1 or more'); return; }
+      if (c == null) { SD.toast('Cash: use a number like 20m or 500k'); return; }
+      S.cap = n; S.cash = c; save(); closePop(); ping();
+    });
+    t.querySelector('.ic').value = String(S.cap);
+    t.querySelector('.is').value = fmtIn(S.cash);
   }
 
   const SORTS = [
@@ -200,18 +248,14 @@
     box.innerHTML =
       '<div class="skh"><button class="skback" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>Stocks</span><button class="skr" aria-label="Refresh">' + SD.icons.refresh + '</button></div>' +
       '<div class="bar"><button class="pk pc"><span></span>' + ICON_CHEV + '</button><button class="pk ps"><span></span>' + ICON_SORT + '</button></div>' +
-      '<div class="bar nb"><label>Carry<input class="cap" type="text" inputmode="numeric" autocomplete="off"></label><label>Cash<input class="csh" type="text" autocomplete="off" autocapitalize="off" placeholder="no limit"></label></div>' +
       '<div class="meta"></div><div class="skl"></div>';
     const meta = box.querySelector('.meta'), skl = box.querySelector('.skl');
     const pcB = box.querySelector('.pc'), psB = box.querySelector('.ps');
-    const capIn = box.querySelector('.cap'), cshIn = box.querySelector('.csh');
     let open = false;
 
     function render() {
       pcB.firstChild.textContent = S.sc === 'all' ? 'All countries' : (CTRY[S.sc] || 'All countries');
       psB.firstChild.textContent = (SORTS.find(s => s.k === S.ss) || SORTS[0]).l;
-      if (document.activeElement !== capIn) capIn.value = String(S.cap);
-      if (document.activeElement !== cshIn) cshIn.value = fmtIn(S.cash);
       const info = [];
       if (stkLoading) info.push('Loading...');
       if (stk.rows) {
@@ -257,48 +301,16 @@
       }
     }
 
-    // ---- pick pop-ups (same look as the Targets sort pop-up): the screen dims, one list, Cancel ----
-    let pop = null;
-    const closePop = () => { if (pop) { pop.remove(); pop = null; } };
-    function openPop(title, opts, cur, pick) {
-      closePop();
-      const t = document.createElement('div');
-      t.className = 'tvpop';
-      t.innerHTML = '<div class="tc" role="dialog"><div class="th">' + SD.esc(title) + '</div><div class="tl">' +
-        opts.map(o => '<button class="op' + (o.k === cur ? ' on' : '') + '" data-k="' + SD.esc(o.k) + '"><i></i><span>' + SD.esc(o.l) +
-          (o.d ? '<small>' + SD.esc(o.d) + '</small>' : '') + '</span>' + (o.r ? '<em>' + SD.esc(o.r) + '</em>' : '') + '</button>').join('') +
-        '</div><button class="cx">Cancel</button></div>';
-      t.addEventListener('click', e => {
-        const op = e.target.closest('.op');
-        if (op) { const k = op.dataset.k; closePop(); pick(k); return; }
-        if (e.target === t || e.target.closest('.cx')) closePop();
-      });
-      (document.getElementById('sdial') || document.body).appendChild(t);
-      pop = t;
-      const tl = t.querySelector('.tl'), on = t.querySelector('.op.on');
-      if (tl && on) tl.scrollTop = Math.max(0, on.offsetTop - (tl.clientHeight - on.offsetHeight) / 2);
-    }
-
     pcB.addEventListener('click', () => {
-      openPop('Country', [{ k: 'all', l: 'All countries' }].concat(CODES.map(c => {
+      const now = Date.now();
+      openPick('Country', [{ k: 'all', l: 'All countries' }].concat(CODES.map(c => {
         const d = destOf(c);
-        return { k: c, l: CTRY[c], r: d ? SD.dur(oneWay(d) * 60) : '' };
+        return { k: c, l: CTRY[c], r: d ? SD.dur(oneWay(d) * 60) : '', r2: d ? 'arrive ' + SD.hhmm(now + oneWay(d) * 60000) : '' };
       })), S.sc, k => { S.sc = k; save(); render(); });
     });
     psB.addEventListener('click', () => {
-      openPop('Sort by', SORTS, S.ss, k => { S.ss = k; save(); render(); ping(); });
+      openPick('Sort by', SORTS, S.ss, k => { S.ss = k; save(); render(); ping(); });
     });
-    capIn.addEventListener('change', () => {
-      const n = Math.floor(+String(capIn.value).replace(/[^\d.]/g, ''));
-      if (n >= 1 && n <= 999) { S.cap = n; save(); } else SD.toast('Carry must be a whole number, 1 or more');
-      render(); ping();
-    });
-    cshIn.addEventListener('change', () => {
-      const v = String(cshIn.value).trim(), n = v === '' ? 0 : parseMoney(v);
-      if (n != null) { S.cash = n; save(); } else SD.toast('Cash: use a number like 20m or 500k');
-      render(); ping();
-    });
-
     const setOpen = on => {
       open = on;
       if (!on) closePop();
@@ -392,9 +404,6 @@
     #sdial .trv .skbox .pk span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     #sdial .trv .skbox .pk svg{flex:0 0 14px;width:14px;height:14px}
     #sdial .trv .skbox .ps{flex:0 0 auto;min-width:104px}
-    #sdial .trv .skbox .nb label{flex:1;min-width:0;display:flex;align-items:center;gap:6px;color:var(--sd-dim);font-size:11px}
-    #sdial .trv .skbox .nb input{flex:1;min-width:0;width:100%;height:var(--sd-h);border-radius:8px;border:1px solid var(--sd-line2);background:var(--sd-bg2);color:var(--sd-text);font-size:16px;padding:0 8px;outline:none}
-    #sdial .trv .skbox .nb input:focus{border-color:var(--sd-blue)}
     #sdial .trv .dt .tp{margin-top:6px;padding:6px 8px;border-radius:6px;background:#1a1e25;border:1px solid #2c3340}
     #sdial .trv .dt .tp .tr{display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.5}
     #sdial .trv .dt .tp .tr span{color:var(--sd-dim)}
@@ -402,6 +411,7 @@
     #sdial .trv .dt .tp .tr b.up{color:#7fd08a}
     #sdial .trv .dt .tp .pk2{margin-top:3px;color:var(--sd-text2);font-size:11px;line-height:1.35}
     #sdial .trv .dt .tp .sub{margin:3px 0 0}
+    #sdial .trv .dt .tp .tset{width:100%;flex:none;height:28px;margin-top:5px;font-size:11px;color:var(--sd-dim)}
     #sdial .tvpop{position:fixed;left:0;top:0;right:0;bottom:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.6)}
     #sdial .tvpop .tc{display:flex;flex-direction:column;width:100%;max-width:280px;max-height:calc(100vh - 32px);padding:12px;border-radius:14px;border:1px solid var(--st);background:var(--sd-bg);color:var(--sd-text);box-shadow:0 8px 24px rgba(0,0,0,.6)}
     #sdial .tvpop .th{flex:0 0 auto;padding:2px 4px 8px;font-size:14px;font-weight:700}
@@ -414,7 +424,14 @@
     #sdial .tvpop .op.on i{border-color:var(--sd-blue);background:radial-gradient(circle,var(--sd-blue) 0 40%,transparent 45%)}
     #sdial .tvpop .op span{flex:1;min-width:0}
     #sdial .tvpop .op small{display:block;margin-top:1px;color:var(--sd-dim);font-size:11px;line-height:1.3}
-    #sdial .tvpop .op em{font-style:normal;color:var(--sd-dim);font-size:12px;white-space:nowrap}
+    #sdial .tvpop .op em{font-style:normal;color:var(--sd-text2);font-size:12px;white-space:nowrap;text-align:right;line-height:1.25}
+    #sdial .tvpop .op em small{display:block;margin-top:1px;color:var(--sd-dim);font-size:11px}
+    #sdial .tvpop .fld{display:block;margin-top:8px;color:var(--sd-dim);font-size:12px}
+    #sdial .tvpop .fld input{display:block;width:100%;box-sizing:border-box;margin-top:4px;height:40px;border-radius:10px;border:1px solid var(--sd-line2);background:var(--sd-bg2);color:var(--sd-text);font-size:16px;padding:0 10px;outline:none}
+    #sdial .tvpop .fld input:focus{border-color:var(--sd-blue)}
+    #sdial .tvpop .hint{margin-top:8px;color:var(--sd-dim);font-size:11px;line-height:1.35}
+    #sdial .tvpop .ok{flex:0 0 auto;width:100%;height:40px;margin-top:10px;border-radius:10px;border:1px solid var(--sd-blue);background:#2a3140;color:#fff;font-size:14px}
+    #sdial .tvpop .ok:active{background:#33405a}
     #sdial .tvpop .cx{flex:0 0 auto;width:100%;height:38px;margin-top:8px;border-radius:10px;border:1px solid var(--sd-line);background:none;color:var(--sd-text2);font-size:13px}
     #sdial .tvpop .cx:active{background:var(--sd-hov)}
     #sdial .trv .skl{max-height:52vh;overflow-y:auto;touch-action:pan-y}
@@ -541,6 +558,7 @@
     bBk.addEventListener('click', () => { S.book = !S.book; save(); renderAll(); });
     bSt.addEventListener('click', () => { S.stay = STAYS[(STAYS.indexOf(S.stay) + 1) % STAYS.length]; save(); renderAll(); });
     const stocksUI = setupStocks(ctx, el);
+    list.addEventListener('click', e => { if (e.target.closest('.tset')) openTrip(); });
     const sub = () => { if (ctx.alive) renderDetail(); };
     subs.add(sub);
     const syncBtn = el.querySelector('.sync');
@@ -560,7 +578,7 @@
       if (D && mode() === 'flying' && D.left - elapsed() <= 0 && Date.now() - lastLoad > 15000) load(true);
     }, 1000);
 
-    return { unmount() { subs.delete(sub); stocksUI.unmount(); } };
+    return { unmount() { subs.delete(sub); stocksUI.unmount(); closePop(); } };
   }
 
   // the circle stays tappable below level 15: the panel then shows only a red notice

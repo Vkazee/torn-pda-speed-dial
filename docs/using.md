@@ -19,7 +19,7 @@ The main circle's colour, and the outline of every window, shows your status: bl
 ## Tools
 
 - **Item Dock**: a short list of your own items. Tap one, confirm, and it is used right there without leaving the page. Items you own show how many you have (low stock is highlighted); faction armoury items work too, without a count. Reorder in Edit mode. It refuses while your status blocks item use. On Torn's own Items page the counts are read from the page itself.
-- **Travel Helper**: flight time (one way and round trip), when you will be back, and warnings when your status, bars or cooldowns clash with the trip. The **Stocks** box shows foreign shop stock with profit, from community services (see Network and privacy). Sort it by Profit, Value or Per hour (profit x carry / round trip time); set your **Carry** and **Cash** there. Tapping a country in the main list shows a trip plan: what to bring, expected profit and profit per hour. "Go to travel agency" only opens Torn's travel page; nothing on that page is read or clicked. Below the level needed for travelling the panel only shows a notice.
+- **Travel Helper**: flight time (one way and round trip), when you will be back, and warnings when your status, bars or cooldowns clash with the trip. The **Stocks** box shows foreign shop stock with profit, from community services (see Network and privacy). Sort it by Profit, Value or Per hour (profit x carry / round trip time); the country picker shows each flight time and when you would arrive. Tapping a country in the main list shows a trip plan: what to bring, expected profit and profit per hour. Set your **Carry** (items you can carry) and **Cash** from the **Carry ... Edit** line at the bottom of that plan. "Go to travel agency" only opens Torn's travel page; nothing on that page is read or clicked. Below the level needed for travelling the panel only shows a notice.
 - **Targets**: players you want to keep an eye on, each with live status and cooldown. Add by ID, profile link or name search; sort by order added, A-Z or "Okay first"; each row has an Attack button that opens that player's attack page (dimmed while the target is not Okay, but it still works). Refresh has a short cooldown and long lists are paged to keep API use low.
 - **Price Checker**: a watchlist with alert prices, the cheapest item-market listings, a margin check against market value and shop prices, and a suggested price for your own bazaar listing. Torn's API has no bazaar prices, so that suggestion is based on the item market. Alerts only show while the window is open.
 - **Calculator**: the usual operations with correct precedence and percentages; you can place the caret in the typed line. Nothing is saved.
@@ -42,6 +42,7 @@ Features run on a Torn page itself instead of in a window. They are **off by def
 - **Shortcut**: add your own emoji circle for a torn.com page (or tap "This page" while on it).
 - **Backup**: see below.
 - **Terminal**: see below.
+- **About** (last in the menu): **Modules** explains every tool and page feature in one line (tap a row), **What's new** is the changelog, **Info** shows the version, API key and storage status, the hosts Speed Dial talks to and the credits. A blue dot on the menu button and the About row means the changelog of this version has not been opened yet.
 
 ## Saved data and backup
 
