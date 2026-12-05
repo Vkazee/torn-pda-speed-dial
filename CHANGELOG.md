@@ -2,6 +2,18 @@
 
 The release version is the first line of `core.js`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.15.3
+
+### Added
+- **Travel Helper 0.7.0: trip planning.**
+  - New sort **Per hour** in the Stocks box (profit x carry / round trip time, stay included). It ignores shop stock, so an empty shelf keeps its place.
+  - New settings **Carry** (items you can carry) and **Cash** (e.g. `20m`, `500k`; empty = no limit) in the Stocks box. Per hour and the trip plan use them.
+  - Tapping a country now shows a trip plan: **Bring** (what to carry in cash, ticket not included), **Profit**, **Per hour**, which items to buy, and whether stock or cash is the limit. The plan fills your carry with the most profitable in-stock items.
+
+### Changed
+- Out-of-stock items are no longer moved to the bottom of the Stocks list; they stay where they rank, dimmed.
+- The country picker and the sort picker are now pop-ups in the same style as the Targets sort pop-up (replaces the plain white drop-down and the two Profit/Value buttons). The country list also shows each flight time.
+
 ## 0.15.2
 
 ### Changed
