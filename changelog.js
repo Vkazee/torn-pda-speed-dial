@@ -4,6 +4,11 @@
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.16.2
+
+### Fixed
+- About > Modules: the description of a tool no longer squeezes into a narrow column on the right and overlaps the rows below when you tap a row.
+
 ## 0.16.1
 
 ### Added

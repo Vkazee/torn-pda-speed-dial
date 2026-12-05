@@ -42,7 +42,7 @@
     #sdial .ab .h{display:flex;align-items:center;gap:6px;margin:8px 2px 5px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--sd-text2)}
     #sdial .ab .h:first-child{margin-top:2px}
     #sdial .ab .h:before{content:'';flex:0 0 auto;width:3px;height:14px;border-radius:2px;background:var(--sd-green)}
-    #sdial .ab .it{margin-bottom:3px;border-radius:8px;background:var(--sd-bg2);border:1px solid var(--sd-line)}
+    #sdial .ab .it,#sdial .cz .ab .it{display:block;height:auto;padding:0;gap:0;margin-bottom:3px;border-radius:8px;background:var(--sd-bg2);border:1px solid var(--sd-line)}
     #sdial .ab .it .r{display:flex;align-items:center;gap:8px;width:100%;height:auto;min-height:38px;padding:0 10px;border:0;background:none;text-align:left;color:var(--sd-text);font-size:13px}
     #sdial .ab .it .ic{flex:0 0 20px;width:20px;display:flex;align-items:center;justify-content:center;font-size:15px}
     #sdial .ab .it .ic:empty{display:none}

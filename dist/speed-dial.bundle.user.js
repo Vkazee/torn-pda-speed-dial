@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Speed Dial (bundle)
 // @namespace    speeddial
-// @version      0.16.1
+// @version      0.16.2
 // @description  One floating circle for Torn PDA. Tap it to fan out your tools (Item Dock, Travel Helper). Each tool only runs while its panel is open. Page features run only while switched on in Settings.
 // @match        https://www.torn.com/*
 // @run-at       document-start
@@ -142,7 +142,7 @@ try {
 
     if (typeof window.__sdInit === 'function') { const init = window.__sdInit; window.__sdInit = null; try { await init(); } catch (e) {} }
 try {
-// Speed Dial core v0.16.1
+// Speed Dial core v0.16.2
 // One floating circle. Tap it and one circle per module fans out. Tap a module circle to open or close its floating window.
 // A module may also be a shortcut circle: { emoji, href } opens a page on tap instead of a panel.
 // At most 3 modules are shown as circles (default: Item Dock, Travel Helper, Targets). Everything else (calculator, your shortcuts, new modules)
@@ -154,7 +154,7 @@ try {
   if (window.SpeedDial) return;
 
   let KEY = '';   // the API key lives only in this closure, NOT on window.SpeedDial (page scripts could read it there)
-  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.16.1' };
+  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.16.2' };
   const POS = 'speedDial.pos1';
   const DK = 'speedDial.data1';
   const TTL = 30000;
@@ -4002,6 +4002,11 @@ try {
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.16.2
+
+### Fixed
+- About > Modules: the description of a tool no longer squeezes into a narrow column on the right and overlaps the rows below when you tap a row.
+
 ## 0.16.1
 
 ### Added
@@ -4114,7 +4119,7 @@ try {
     #sdial .ab .h{display:flex;align-items:center;gap:6px;margin:8px 2px 5px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--sd-text2)}
     #sdial .ab .h:first-child{margin-top:2px}
     #sdial .ab .h:before{content:'';flex:0 0 auto;width:3px;height:14px;border-radius:2px;background:var(--sd-green)}
-    #sdial .ab .it{margin-bottom:3px;border-radius:8px;background:var(--sd-bg2);border:1px solid var(--sd-line)}
+    #sdial .ab .it,#sdial .cz .ab .it{display:block;height:auto;padding:0;gap:0;margin-bottom:3px;border-radius:8px;background:var(--sd-bg2);border:1px solid var(--sd-line)}
     #sdial .ab .it .r{display:flex;align-items:center;gap:8px;width:100%;height:auto;min-height:38px;padding:0 10px;border:0;background:none;text-align:left;color:var(--sd-text);font-size:13px}
     #sdial .ab .it .ic{flex:0 0 20px;width:20px;display:flex;align-items:center;justify-content:center;font-size:15px}
     #sdial .ab .it .ic:empty{display:none}
