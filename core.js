@@ -1,4 +1,4 @@
-// Speed Dial core v0.16.2
+// Speed Dial core v0.17.0
 // One floating circle. Tap it and one circle per module fans out. Tap a module circle to open or close its floating window.
 // A module may also be a shortcut circle: { emoji, href } opens a page on tap instead of a panel.
 // At most 3 modules are shown as circles (default: Item Dock, Travel Helper, Targets). Everything else (calculator, your shortcuts, new modules)
@@ -10,7 +10,7 @@
   if (window.SpeedDial) return;
 
   let KEY = '';   // the API key lives only in this closure, NOT on window.SpeedDial (page scripts could read it there)
-  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.16.2' };
+  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.17.0' };
   const POS = 'speedDial.pos1';
   const DK = 'speedDial.data1';
   const TTL = 30000;
@@ -178,28 +178,47 @@
   };
 
   // official API (throws on API errors)
-  SD.api = async url => {
+  // Torn caches identical requests for up to 30s (service cache) and the WebView may also keep a copy of a GET, so a plain
+  // refresh could hand back the very same answer. Every call therefore carries a unique `timestamp` (Torn's documented way to
+  // bypass the service cache) and fetch is told not to use the HTTP cache. opts.cached = true keeps the plain URL (used for data
+  // that is cached on our side anyway). Some data has a server-side cache that cannot be bypassed; nothing here can change that.
+  // Every request also has a timeout: a stalled connection used to leave "busy" flags set forever (window stuck until closed).
+  const API_TIMEOUT = 15000;
+  const RETRY_PLAIN = [0, 3, 4, 15, 17];   // answers that could mean "timestamp not understood": retry once without it
+  SD.api = async (url, opts) => {
     url = String(url);
     // the key is only ever sent to Torn's own API host (a wrong URL from a module or a changed setting must not leak it)
     if (!/^https:\/\/api\.torn\.com\/[^\s\\]*$/.test(url)) { SD.log('api', 'blocked: not an api.torn.com URL', 'e'); throw new Error('Blocked: not an api.torn.com URL'); }
     const t0 = Date.now(), ep = String(url).replace(/^https:\/\/api\.torn\.com/, '');
-    let j;
-    try {
-      const r = await fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + 'key=' + encodeURIComponent(KEY));
-      j = await r.json();
-    } catch (e) {
-      SD.log('api', ep + ' network/parse FAILED after ' + (Date.now() - t0) + 'ms: ' + (e && e.message), 'e');
-      throw e;
+    let fresh = !(opts && opts.cached) && !/[?&]timestamp=/.test(url);
+    for (;;) {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), API_TIMEOUT) : 0;
+      let j;
+      try {
+        const full = url + (url.indexOf('?') > -1 ? '&' : '?') + (fresh ? 'timestamp=' + (Math.floor(Date.now() / 1000) - 1) + '&' : '') + 'key=' + encodeURIComponent(KEY);
+        const r = await fetch(full, ctl ? { cache: 'no-store', signal: ctl.signal } : { cache: 'no-store' });
+        j = await r.json();
+      } catch (e) {
+        const to = !!(e && e.name === 'AbortError');
+        SD.log('api', ep + (to ? ' TIMED OUT after ' + (API_TIMEOUT / 1000) + 's' : ' network/parse FAILED after ' + (Date.now() - t0) + 'ms: ' + (e && e.message)), 'e');
+        throw to ? new Error('Timed out (' + (API_TIMEOUT / 1000) + 's)') : e;
+      } finally { clearTimeout(timer); }
+      if (j && j.error) {
+        if (fresh && RETRY_PLAIN.indexOf(j.error.code) > -1) {
+          SD.log('api', ep + ' error ' + j.error.code + ' with timestamp, trying once without it', 'w');
+          fresh = false;
+          continue;
+        }
+        SD.log('api', ep + ' error ' + j.error.code + ': ' + (j.error.error || ''), 'e');
+        const er = new Error(j.error.error || 'API error');
+        er.api = true;                 // an answer from Torn (bad key, rate limit, ...), not a network failure
+        er.code = j.error.code;
+        throw er;
+      }
+      SD.log('api', ep + ' ok ' + (Date.now() - t0) + 'ms');
+      return j;
     }
-    if (j.error) {
-      SD.log('api', ep + ' error ' + j.error.code + ': ' + (j.error.error || ''), 'e');
-      const er = new Error(j.error.error || 'API error');
-      er.api = true;                 // an answer from Torn (bad key, rate limit, ...), not a network failure
-      er.code = j.error.code;
-      throw er;
-    }
-    SD.log('api', ep + ' ok ' + (Date.now() - t0) + 'ms');
-    return j;
   };
 
   // ---------- shared item list: ONE call for every module (Item Dock, Travel Helper, Price Checker), cached 30 min in memory ----------
@@ -209,7 +228,7 @@
   SD.items = force => {
     if (!force && ITEMS && Date.now() - itemsT < ITEMS_TTL) return Promise.resolve(ITEMS);
     if (itemsP) return itemsP;
-    itemsP = SD.api('https://api.torn.com/torn/?selections=items')
+    itemsP = SD.api('https://api.torn.com/torn/?selections=items', { cached: !force })
       .then(j => { ITEMS = j.items || {}; itemsT = Date.now(); return ITEMS; })
       .finally(() => { itemsP = null; });
     return itemsP;

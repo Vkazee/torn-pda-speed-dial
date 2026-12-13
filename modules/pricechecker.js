@@ -1,4 +1,4 @@
-// Speed Dial module: Price Checker v0.4.2 (file pricechecker.js; internal id stays 'market' so saved menu positions and the watchlist under speedDial.market1 keep working)
+// Speed Dial module: Price Checker v0.4.3 (file pricechecker.js; internal id stays 'market' so saved menu positions and the watchlist under speedDial.market1 keep working)
 // Looks at what other players sell, straight from the official API. Four tools in one window:
 //   - Price checker: Add (search) an item, then the tab Market shows its cheapest item market listings.
 //   - Watchlist: the main view. Each item shows its lowest item market price; green = at or below the alert price you set.
@@ -15,7 +15,9 @@
 
   const LS = 'speedDial.market1';   // { w: [{ id, name, th }], last: { id: { im } }, npc: { id: { mv, b, s } }, uc, rt }
   const MAX = 25;                   // most items on the watchlist (1 API call per item per refresh)
-  const COOL = 30000;               // Refresh button cooldown (also the age under which an opened item is not loaded again)
+  const COOL = 30000;               // Refresh button cooldown of the watchlist (also the age under which an opened item is not loaded again)
+  const MIN_ONE = 5000;             // an open item can be refreshed by hand every 5 seconds
+  const OLD = 20;                   // seconds: Torn's own data older than this gets a note
   const AUTO = 120000;              // on open, watchlist items older than this are refreshed (silently)
   const BATCH = 4;                  // items refreshed in parallel
   const SHOW = 8;                   // listings shown per source
@@ -76,7 +78,7 @@
     const j = await SD.api('https://api.torn.com/v2/market/' + id + '/itemmarket');
     const node = j && j.itemmarket;
     if (!node) throw new Error('item market reply not understood');
-    return { l: parseListings(node), avg: node.item ? num(node.item.average_price) : 0, t: Date.now() };
+    return { l: parseListings(node), avg: node.item ? num(node.item.average_price) : 0, t: Date.now(), ct: num(node.cache_timestamp) };   // ct = when Torn built this answer (s)
   }
 
   // item list with shop prices (one call, kept in memory); Torn's buy_price is what the shop sells at, sell_price what it pays you
@@ -207,6 +209,7 @@
     #sdial .mk .res .ty{display:block;color:var(--sd-dim);font-size:11px}
     #sdial .mk .res .st{color:var(--sd-yel);font-size:14px}
     #sdial .mk .dc{max-height:46vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+    #sdial .mk .dc .note{color:var(--sd-yel);font-size:11px;line-height:1.35;margin:0 0 5px}
     #sdial .mk .dc .hd{display:flex;justify-content:space-between;color:var(--sd-dim);font-size:11px;margin-bottom:5px;line-height:1.35}
     #sdial .mk .dc .lr,#sdial .mk .dc .kv{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:var(--sd-bg2);margin-bottom:3px;border-left:3px solid #555}
     #sdial .mk .dc .lr.lo{border-left-color:#4a8f4e}
@@ -304,7 +307,7 @@
     }
 
     async function refreshWatch(manual) {
-      if (rbusy) return;
+      if (rbusy) return manual ? SD.toast('Still loading...') : undefined;
       if (!SD.hasKey) return manual ? SD.toast('No API key available') : undefined;
       if (!S.w.length) return;
       if (manual) {
@@ -394,8 +397,8 @@
       const c = cur;
       if (!c) return;
       const m = mem[c.id];
-      if (m && m.im && Date.now() - m.im.t < COOL) {
-        if (manual) SD.toast('Up to date (' + SD.hhmm(m.im.t) + ')');
+      if (m && m.im && Date.now() - m.im.t < (manual ? MIN_ONE : COOL)) {
+        if (manual) SD.toast('Just updated (' + SD.hhmm(m.im.t) + ')');
         return;
       }
       c.loading = true;
@@ -475,6 +478,8 @@
         return w;
       }
       let h = '<div class="hd"><span>Cheapest listings' + (kind === 'im' && d.avg ? ' \u00b7 avg ' + money(d.avg) : '') + '</span><span>Updated ' + SD.hhmm(d.t) + '</span></div>';
+      const age = kind === 'im' && d.ct ? Math.round(d.t / 1000 - d.ct) : 0;   // how old the answer already was when it reached us
+      if (age > OLD) h += '<div class="note">Torn built this answer ' + SD.durS(age) + ' ago (before we asked), so it can differ from the market page.</div>';
       if (!d.l.length) h += '<div class="hint">' + 'No listings' + '</div>';
       d.l.slice(0, SHOW).forEach((x, i) => { h += '<div class="lr' + (i === 0 ? ' lo' : '') + '"><span class="p">' + money(x.p) + '</span><span class="q">\u00d7' + x.q.toLocaleString('en-US') + '</span></div>'; });
       if (d.l.length > SHOW) h += '<div class="hint">+' + (d.l.length - SHOW) + ' more</div>';

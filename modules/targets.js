@@ -331,7 +331,7 @@
     // auto (window open, page change, sort change): only targets whose data is older than 30 seconds,
     // no button cooldown, and a toast only when something failed.
     async function refresh(auto) {
-      if (busy) return;
+      if (busy) return auto ? undefined : SD.toast('Still loading...');
       if (!SD.hasKey) return auto ? undefined : SD.toast('No API key available');
       if (!auto) {
         const left = Math.ceil((COOL - (Date.now() - S.rt)) / 1000);

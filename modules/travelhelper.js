@@ -1,7 +1,7 @@
-// Speed Dial module: Travel Helper v0.7.2
+// Speed Dial module: Travel Helper v0.8.0
 // One-way and round-trip flight time, the time you will be back, and warnings when your status,
 // bars or cooldowns clash with the trip. The Stocks box shows foreign shop stock with profit
-// (YATA first, Prometheus as fallback); sort by Profit, Value or Per hour (profit x carry / round trip), with your carry
+// (YATA first, Prometheus as fallback; profit is measured against the cheapest live item market listing of the best items, Torn's market value for the rest); sort by Profit, Value or Per hour (profit x carry / round trip), with your carry
 // capacity and cash as settings (edit them from the trip plan). Tapping a country shows a trip plan (what to bring, profit, per hour) and offers "Go to travel agency", which only opens
 // Torn's travel page (nothing on that page is read or clicked). Below level 15 the whole panel shows only a red notice.
 // Nothing runs until the panel is opened.
@@ -56,6 +56,17 @@
   const mv = { t: MVC.t || 0, v: MVC.v || {}, err: '' };
   const stk = { rows: null, src: '', t: 0, ts: 0, note: '' };
 
+  // live item market price (cheapest listing), memory only. Torn's "market value" moves slowly, so for the items that matter
+  // (best profit first, LIVE_MAX per list) the cheapest real listing is used instead; everything else keeps the market value.
+  const LIVE_TTL = 2 * 60 * 1000;     // a live price is reused for 2 minutes
+  const LIVE_RETRY = 60 * 1000;       // after a failed try, wait this long before asking again
+  const LIVE_MAX = 15;                // items priced live per list (1 API call each)
+  const live = {};                    // itemId -> { p: cheapest listing, q: amount at that price, t }
+  const liveTry = {};                 // itemId -> time of the last failed try
+  let liveBusy = null, liveErr = '';
+  const isLive = id => !!(live[id] && live[id].p > 0);
+  const val = id => isLive(id) ? live[id].p : (mv.v[id] || 0);   // price that profit is measured against
+
   // PDA's own HTTP bridge (no CORS limits), plain fetch as a fallback; 12s timeout so the fallback source can kick in
   const http = url => new Promise((res, rej) => {
     const t = setTimeout(() => rej(new Error('timeout')), 12000);
@@ -63,7 +74,7 @@
     if (typeof PDA_httpGet === 'function') {
       PDA_httpGet(url).then(r => (r && r.status >= 400) ? bad(new Error('HTTP ' + r.status)) : ok(r.responseText), bad);
     } else {
-      fetch(url).then(r => r.ok ? r.text().then(ok, bad) : bad(new Error('HTTP ' + r.status)), bad);
+      fetch(url, { cache: 'no-store' }).then(r => r.ok ? r.text().then(ok, bad) : bad(new Error('HTTP ' + r.status)), bad);
     }
   });
 
@@ -106,6 +117,57 @@
     SD.write(MVK, { t: mv.t, v });
   }
 
+  // in-stock items of one country (or all) worth pricing live: best profit by market value first, each item once
+  function liveIds(code) {
+    if (!stk.rows) return [];
+    const seen = new Set(), out = [];
+    stk.rows.filter(r => r.q > 0 && mv.v[r.id] && (code === 'all' || r.c === code))
+      .sort((a, b) => (mv.v[b.id] - b.cost) - (mv.v[a.id] - a.cost))
+      .forEach(r => { if (!seen.has(r.id) && out.length < LIVE_MAX) { seen.add(r.id); out.push(r.id); } });
+    return out;
+  }
+  const needsLive = id => { const n = Date.now(); return !(live[id] && n - live[id].t < LIVE_TTL) && !(liveTry[id] && n - liveTry[id] < LIVE_RETRY); };
+
+  // cheapest item market listing per item, 4 requests at a time; force = ask again even when the saved price is young
+  async function loadLive(ids, force) {
+    if (!SD.hasKey) return;
+    const todo = ids.filter(id => force || needsLive(id));
+    if (!todo.length) return;
+    let bad = 0, first = '', stop = false;
+    for (let i = 0; i < todo.length && !stop; i += 4) {
+      await Promise.all(todo.slice(i, i + 4).map(async id => {
+        try {
+          const j = await SD.api('https://api.torn.com/v2/market/' + id + '/itemmarket');
+          const node = j && j.itemmarket;
+          if (!node || !Array.isArray(node.listings)) throw new Error('item market reply not understood');
+          let best = 0, q = 0;
+          node.listings.forEach(l => {
+            const p = +(l && (l.price != null ? l.price : l.cost)), a = +(l && l.amount) || 1;
+            if (!(p > 0)) return;
+            if (!best || p < best) { best = p; q = a; } else if (p === best) q += a;
+          });
+          live[id] = { p: best, q, t: Date.now() };   // best = 0 (no listings) falls back to the market value
+          delete liveTry[id];
+        } catch (e) {
+          liveTry[id] = Date.now();
+          bad++;
+          first = first || (e && e.message) || 'error';
+          if (e && e.api && e.code === 5) stop = true;   // too many requests: stop asking
+          SD.log('travel', 'live price ' + id + ' failed: ' + ((e && e.message) || e), 'w');
+        }
+      }));
+    }
+    if (stop) todo.forEach(id => { if (!(live[id] && Date.now() - live[id].t < LIVE_TTL)) liveTry[id] = Date.now(); });   // not asked yet: no instant retry loop
+    liveErr = bad ? 'Live prices: ' + bad + ' failed (' + first + ')' : '';
+    SD.log('travel', 'live prices: ' + (todo.length - bad) + '/' + todo.length + ' ok');
+  }
+  // called while drawing: starts the missing prices once and redraws when they arrive (no loop: a finished try is not repeated for a while)
+  function ensureLive(ids) {
+    if (liveBusy || !SD.hasKey || !ids.some(needsLive)) return;
+    liveBusy = loadLive(ids, false).catch(e => SD.log('travel', 'live prices failed: ' + ((e && e.message) || e), 'w')).finally(() => { liveBusy = null; ping(); });
+    ping();   // shows "Pricing..."
+  }
+
   const money = n => {
     const a = Math.abs(n), sg = n < 0 ? '-' : '';
     if (a >= 1e9) return sg + '$' + +(a / 1e9).toFixed(2) + 'b';
@@ -126,8 +188,12 @@
     stkP = Promise.all([
       fetchStocks().then(v => v, e => { stkErr = 'Stocks unavailable: ' + e.message; return null; }),
       loadMV(force).catch(e => { stkErr = stkErr || 'Values: ' + e.message; })
-    ]).then(([rs]) => {
+    ]).then(async ([rs]) => {
       if (rs) Object.assign(stk, rs);
+      if (stk.rows) {
+        try { if (liveBusy) await liveBusy; await loadLive(liveIds(S.sc), !!force); }
+        catch (e) { SD.log('travel', 'live prices failed: ' + ((e && e.message) || e), 'w'); }
+      }
     }).finally(() => { stkLoading = false; stkP = null; ping(); });
     return stkP;
   }
@@ -153,7 +219,7 @@
   function plan(d) {
     const code = CODES.find(c => CTRY[c] === d.n);
     const items = stk.rows.filter(r => r.c === code && r.q > 0)
-      .map(r => ({ r, p: mv.v[r.id] ? mv.v[r.id] - r.cost : null }))
+      .map(r => ({ r, p: val(r.id) ? val(r.id) - r.cost : null }))
       .filter(x => x.p != null && x.p > 0)
       .sort((a, b) => b.p - a.p);
     let room = S.cap, cash = S.cash > 0 ? S.cash : Infinity, cost = 0, profit = 0, n = 0, cashLim = false;
@@ -175,6 +241,7 @@
     const tail = '<button class="tset">Carry ' + S.cap + ' \u00b7 Cash ' + (S.cash ? money(S.cash) : 'no limit') + ' \u00b7 Edit</button></div>';
     if (!stk.rows) return head + '<div class="sub">' + SD.esc(stkLoading ? 'Loading stock...' : (stkErr || 'Stock not loaded')) + '</div></div>';
     if (!Object.keys(mv.v).length) return head + '<div class="sub">' + (SD.hasKey ? 'Values unavailable, no trip plan' : 'No API key: no trip plan') + '</div></div>';
+    ensureLive(liveIds(CODES.find(c => CTRY[c] === d.n)));
     const pl = plan(d), h = hours(d);
     if (!pl.picks.length) return head + '<div class="sub">Nothing profitable in stock here</div>' + tail;
     const shown = pl.picks.slice(0, 3).map(x => SD.esc(x.name) + ' \u00d7' + x.k).join(' \u00b7 ') + (pl.picks.length > 3 ? ' +' + (pl.picks.length - 3) + ' more' : '');
@@ -257,19 +324,21 @@
       pcB.firstChild.textContent = S.sc === 'all' ? 'All countries' : (CTRY[S.sc] || 'All countries');
       psB.firstChild.textContent = (SORTS.find(s => s.k === S.ss) || SORTS[0]).l;
       const info = [];
-      if (stkLoading) info.push('Loading...');
+      if (stkLoading) info.push('Loading...'); else if (liveBusy) info.push('Pricing...');
       if (stk.rows) {
         info.push(stk.src + (stk.ts ? ' \u00b7 updated ' + (Date.now() / 1000 - stk.ts < 90 ? 'just now' : SD.dur(Date.now() / 1000 - stk.ts) + ' ago') : ''));
         if (stk.note) info.push(stk.note);
       }
       if (stkErr) info.push(stkErr);
+      if (liveErr) info.push(liveErr);
       if (stk.rows && !Object.keys(mv.v).length) info.push(SD.hasKey ? 'Values unavailable, profit hidden' : 'No API key: profit hidden');
       meta.textContent = info.join(' \u00b7 ');
       if (!stk.rows) { skl.innerHTML = ''; return; }
 
       const byValue = S.ss === 'value', byHour = S.ss === 'hour';
+      ensureLive(liveIds(S.sc));
       let rows = stk.rows.filter(r => S.sc === 'all' || r.c === S.sc).map(r => {
-        const v = mv.v[r.id] || 0, p = v ? v - r.cost : null;
+        const v = val(r.id), p = v ? v - r.cost : null;
         const d = destOf(r.c), h = d ? hours(d) : 0, n = afford(r.cost);
         return { r, v, p, n, ph: (p != null && h > 0) ? p * n / h : null };   // Per hour ignores shop stock, so an empty shelf keeps its place
       });
@@ -289,7 +358,7 @@
           (fig == null ? '-' : (fig >= 0 ? '+' : '') + money(fig) + (byHour ? '/h' : '')) + '</span></div><div class="l2"></div>';
         d.querySelector('.l2').textContent = (S.sc === 'all' ? (CTRY[x.r.c] || x.r.c.toUpperCase()) + ' \u00b7 ' : '') +
           (x.r.q > 0 ? '\u00d7' + x.r.q.toLocaleString() : 'out of stock') +
-          ' \u00b7 cost ' + money(x.r.cost) + (x.v ? ' \u00b7 value ' + money(x.v) : '') +
+          ' \u00b7 cost ' + money(x.r.cost) + (x.v ? ' \u00b7 ' + (isLive(x.r.id) ? 'market ' : 'value ') + money(x.v) : '') +
           (byHour && x.p != null && x.n > 0 ? ' \u00b7 ' + money(x.p * x.n) + '/trip' + (x.r.q > 0 && x.r.q < x.n ? ' (stock-limited)' : '') : '');
         skl.appendChild(d);
       });

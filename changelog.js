@@ -4,6 +4,18 @@
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.17.0
+
+### Fixed
+- **Refresh buttons that seemed to do nothing** (Price Checker, Targets, Travel Helper, Item Dock and the shared status check). Two causes, both fixed in the core:
+  - Torn answers two identical requests within 30 seconds with the very same data, and the phone's browser could keep a copy as well. Every request now asks for fresh data.
+  - A request that stalled (bad connection) kept the window "busy" until you closed it. Requests now give up after 15 seconds and you can try again.
+- Price Checker: the refresh button inside an item can be used every 5 seconds (it was 30), and says "Still loading..." instead of staying silent while a refresh runs. Targets says the same.
+
+### Added
+- **Travel Helper 0.8.0: live item market prices in Stocks.** Profit used Torn's market value, which moves slowly. For the best items of the list (up to 15, in stock, best profit first) it now uses the cheapest listing on the item market. A row says \`market $X\` when that price is live and \`value $X\` when it is still Torn's market value. The trip plan uses the same prices. The Stocks refresh button asks for them again; otherwise a live price is reused for 2 minutes.
+- Price Checker: when Torn built its answer more than 20 seconds before we asked, a yellow note says how old it is. A refresh cannot make such data newer; it is the likely reason for a listing that is already gone on the market page.
+
 ## 0.16.2
 
 ### Fixed

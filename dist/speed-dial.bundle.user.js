@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Speed Dial (bundle)
 // @namespace    speeddial
-// @version      0.16.2
+// @version      0.17.0
 // @description  One floating circle for Torn PDA. Tap it to fan out your tools (Item Dock, Travel Helper). Each tool only runs while its panel is open. Page features run only while switched on in Settings.
 // @match        https://www.torn.com/*
 // @run-at       document-start
@@ -142,7 +142,7 @@ try {
 
     if (typeof window.__sdInit === 'function') { const init = window.__sdInit; window.__sdInit = null; try { await init(); } catch (e) {} }
 try {
-// Speed Dial core v0.16.2
+// Speed Dial core v0.17.0
 // One floating circle. Tap it and one circle per module fans out. Tap a module circle to open or close its floating window.
 // A module may also be a shortcut circle: { emoji, href } opens a page on tap instead of a panel.
 // At most 3 modules are shown as circles (default: Item Dock, Travel Helper, Targets). Everything else (calculator, your shortcuts, new modules)
@@ -154,7 +154,7 @@ try {
   if (window.SpeedDial) return;
 
   let KEY = '';   // the API key lives only in this closure, NOT on window.SpeedDial (page scripts could read it there)
-  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.16.2' };
+  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.17.0' };
   const POS = 'speedDial.pos1';
   const DK = 'speedDial.data1';
   const TTL = 30000;
@@ -322,28 +322,47 @@ try {
   };
 
   // official API (throws on API errors)
-  SD.api = async url => {
+  // Torn caches identical requests for up to 30s (service cache) and the WebView may also keep a copy of a GET, so a plain
+  // refresh could hand back the very same answer. Every call therefore carries a unique `timestamp` (Torn's documented way to
+  // bypass the service cache) and fetch is told not to use the HTTP cache. opts.cached = true keeps the plain URL (used for data
+  // that is cached on our side anyway). Some data has a server-side cache that cannot be bypassed; nothing here can change that.
+  // Every request also has a timeout: a stalled connection used to leave "busy" flags set forever (window stuck until closed).
+  const API_TIMEOUT = 15000;
+  const RETRY_PLAIN = [0, 3, 4, 15, 17];   // answers that could mean "timestamp not understood": retry once without it
+  SD.api = async (url, opts) => {
     url = String(url);
     // the key is only ever sent to Torn's own API host (a wrong URL from a module or a changed setting must not leak it)
     if (!/^https:\/\/api\.torn\.com\/[^\s\\]*$/.test(url)) { SD.log('api', 'blocked: not an api.torn.com URL', 'e'); throw new Error('Blocked: not an api.torn.com URL'); }
     const t0 = Date.now(), ep = String(url).replace(/^https:\/\/api\.torn\.com/, '');
-    let j;
-    try {
-      const r = await fetch(url + (url.indexOf('?') > -1 ? '&' : '?') + 'key=' + encodeURIComponent(KEY));
-      j = await r.json();
-    } catch (e) {
-      SD.log('api', ep + ' network/parse FAILED after ' + (Date.now() - t0) + 'ms: ' + (e && e.message), 'e');
-      throw e;
+    let fresh = !(opts && opts.cached) && !/[?&]timestamp=/.test(url);
+    for (;;) {
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), API_TIMEOUT) : 0;
+      let j;
+      try {
+        const full = url + (url.indexOf('?') > -1 ? '&' : '?') + (fresh ? 'timestamp=' + (Math.floor(Date.now() / 1000) - 1) + '&' : '') + 'key=' + encodeURIComponent(KEY);
+        const r = await fetch(full, ctl ? { cache: 'no-store', signal: ctl.signal } : { cache: 'no-store' });
+        j = await r.json();
+      } catch (e) {
+        const to = !!(e && e.name === 'AbortError');
+        SD.log('api', ep + (to ? ' TIMED OUT after ' + (API_TIMEOUT / 1000) + 's' : ' network/parse FAILED after ' + (Date.now() - t0) + 'ms: ' + (e && e.message)), 'e');
+        throw to ? new Error('Timed out (' + (API_TIMEOUT / 1000) + 's)') : e;
+      } finally { clearTimeout(timer); }
+      if (j && j.error) {
+        if (fresh && RETRY_PLAIN.indexOf(j.error.code) > -1) {
+          SD.log('api', ep + ' error ' + j.error.code + ' with timestamp, trying once without it', 'w');
+          fresh = false;
+          continue;
+        }
+        SD.log('api', ep + ' error ' + j.error.code + ': ' + (j.error.error || ''), 'e');
+        const er = new Error(j.error.error || 'API error');
+        er.api = true;                 // an answer from Torn (bad key, rate limit, ...), not a network failure
+        er.code = j.error.code;
+        throw er;
+      }
+      SD.log('api', ep + ' ok ' + (Date.now() - t0) + 'ms');
+      return j;
     }
-    if (j.error) {
-      SD.log('api', ep + ' error ' + j.error.code + ': ' + (j.error.error || ''), 'e');
-      const er = new Error(j.error.error || 'API error');
-      er.api = true;                 // an answer from Torn (bad key, rate limit, ...), not a network failure
-      er.code = j.error.code;
-      throw er;
-    }
-    SD.log('api', ep + ' ok ' + (Date.now() - t0) + 'ms');
-    return j;
   };
 
   // ---------- shared item list: ONE call for every module (Item Dock, Travel Helper, Price Checker), cached 30 min in memory ----------
@@ -353,7 +372,7 @@ try {
   SD.items = force => {
     if (!force && ITEMS && Date.now() - itemsT < ITEMS_TTL) return Promise.resolve(ITEMS);
     if (itemsP) return itemsP;
-    itemsP = SD.api('https://api.torn.com/torn/?selections=items')
+    itemsP = SD.api('https://api.torn.com/torn/?selections=items', { cached: !force })
       .then(j => { ITEMS = j.items || {}; itemsT = Date.now(); return ITEMS; })
       .finally(() => { itemsP = null; });
     return itemsP;
@@ -1547,10 +1566,10 @@ try {
 } catch (e) { console.error('Speed Dial: modules/itemdock.js:', e); try { window.SpeedDial && window.SpeedDial.log('boot', 'modules/itemdock.js failed: ' + (e && e.message || e), 'e'); } catch (x) { /* log not ready yet */ } }
 
 try {
-// Speed Dial module: Travel Helper v0.7.2
+// Speed Dial module: Travel Helper v0.8.0
 // One-way and round-trip flight time, the time you will be back, and warnings when your status,
 // bars or cooldowns clash with the trip. The Stocks box shows foreign shop stock with profit
-// (YATA first, Prometheus as fallback); sort by Profit, Value or Per hour (profit x carry / round trip), with your carry
+// (YATA first, Prometheus as fallback; profit is measured against the cheapest live item market listing of the best items, Torn's market value for the rest); sort by Profit, Value or Per hour (profit x carry / round trip), with your carry
 // capacity and cash as settings (edit them from the trip plan). Tapping a country shows a trip plan (what to bring, profit, per hour) and offers "Go to travel agency", which only opens
 // Torn's travel page (nothing on that page is read or clicked). Below level 15 the whole panel shows only a red notice.
 // Nothing runs until the panel is opened.
@@ -1605,6 +1624,17 @@ try {
   const mv = { t: MVC.t || 0, v: MVC.v || {}, err: '' };
   const stk = { rows: null, src: '', t: 0, ts: 0, note: '' };
 
+  // live item market price (cheapest listing), memory only. Torn's "market value" moves slowly, so for the items that matter
+  // (best profit first, LIVE_MAX per list) the cheapest real listing is used instead; everything else keeps the market value.
+  const LIVE_TTL = 2 * 60 * 1000;     // a live price is reused for 2 minutes
+  const LIVE_RETRY = 60 * 1000;       // after a failed try, wait this long before asking again
+  const LIVE_MAX = 15;                // items priced live per list (1 API call each)
+  const live = {};                    // itemId -> { p: cheapest listing, q: amount at that price, t }
+  const liveTry = {};                 // itemId -> time of the last failed try
+  let liveBusy = null, liveErr = '';
+  const isLive = id => !!(live[id] && live[id].p > 0);
+  const val = id => isLive(id) ? live[id].p : (mv.v[id] || 0);   // price that profit is measured against
+
   // PDA's own HTTP bridge (no CORS limits), plain fetch as a fallback; 12s timeout so the fallback source can kick in
   const http = url => new Promise((res, rej) => {
     const t = setTimeout(() => rej(new Error('timeout')), 12000);
@@ -1612,7 +1642,7 @@ try {
     if (typeof PDA_httpGet === 'function') {
       PDA_httpGet(url).then(r => (r && r.status >= 400) ? bad(new Error('HTTP ' + r.status)) : ok(r.responseText), bad);
     } else {
-      fetch(url).then(r => r.ok ? r.text().then(ok, bad) : bad(new Error('HTTP ' + r.status)), bad);
+      fetch(url, { cache: 'no-store' }).then(r => r.ok ? r.text().then(ok, bad) : bad(new Error('HTTP ' + r.status)), bad);
     }
   });
 
@@ -1655,6 +1685,57 @@ try {
     SD.write(MVK, { t: mv.t, v });
   }
 
+  // in-stock items of one country (or all) worth pricing live: best profit by market value first, each item once
+  function liveIds(code) {
+    if (!stk.rows) return [];
+    const seen = new Set(), out = [];
+    stk.rows.filter(r => r.q > 0 && mv.v[r.id] && (code === 'all' || r.c === code))
+      .sort((a, b) => (mv.v[b.id] - b.cost) - (mv.v[a.id] - a.cost))
+      .forEach(r => { if (!seen.has(r.id) && out.length < LIVE_MAX) { seen.add(r.id); out.push(r.id); } });
+    return out;
+  }
+  const needsLive = id => { const n = Date.now(); return !(live[id] && n - live[id].t < LIVE_TTL) && !(liveTry[id] && n - liveTry[id] < LIVE_RETRY); };
+
+  // cheapest item market listing per item, 4 requests at a time; force = ask again even when the saved price is young
+  async function loadLive(ids, force) {
+    if (!SD.hasKey) return;
+    const todo = ids.filter(id => force || needsLive(id));
+    if (!todo.length) return;
+    let bad = 0, first = '', stop = false;
+    for (let i = 0; i < todo.length && !stop; i += 4) {
+      await Promise.all(todo.slice(i, i + 4).map(async id => {
+        try {
+          const j = await SD.api('https://api.torn.com/v2/market/' + id + '/itemmarket');
+          const node = j && j.itemmarket;
+          if (!node || !Array.isArray(node.listings)) throw new Error('item market reply not understood');
+          let best = 0, q = 0;
+          node.listings.forEach(l => {
+            const p = +(l && (l.price != null ? l.price : l.cost)), a = +(l && l.amount) || 1;
+            if (!(p > 0)) return;
+            if (!best || p < best) { best = p; q = a; } else if (p === best) q += a;
+          });
+          live[id] = { p: best, q, t: Date.now() };   // best = 0 (no listings) falls back to the market value
+          delete liveTry[id];
+        } catch (e) {
+          liveTry[id] = Date.now();
+          bad++;
+          first = first || (e && e.message) || 'error';
+          if (e && e.api && e.code === 5) stop = true;   // too many requests: stop asking
+          SD.log('travel', 'live price ' + id + ' failed: ' + ((e && e.message) || e), 'w');
+        }
+      }));
+    }
+    if (stop) todo.forEach(id => { if (!(live[id] && Date.now() - live[id].t < LIVE_TTL)) liveTry[id] = Date.now(); });   // not asked yet: no instant retry loop
+    liveErr = bad ? 'Live prices: ' + bad + ' failed (' + first + ')' : '';
+    SD.log('travel', 'live prices: ' + (todo.length - bad) + '/' + todo.length + ' ok');
+  }
+  // called while drawing: starts the missing prices once and redraws when they arrive (no loop: a finished try is not repeated for a while)
+  function ensureLive(ids) {
+    if (liveBusy || !SD.hasKey || !ids.some(needsLive)) return;
+    liveBusy = loadLive(ids, false).catch(e => SD.log('travel', 'live prices failed: ' + ((e && e.message) || e), 'w')).finally(() => { liveBusy = null; ping(); });
+    ping();   // shows "Pricing..."
+  }
+
   const money = n => {
     const a = Math.abs(n), sg = n < 0 ? '-' : '';
     if (a >= 1e9) return sg + '$' + +(a / 1e9).toFixed(2) + 'b';
@@ -1675,8 +1756,12 @@ try {
     stkP = Promise.all([
       fetchStocks().then(v => v, e => { stkErr = 'Stocks unavailable: ' + e.message; return null; }),
       loadMV(force).catch(e => { stkErr = stkErr || 'Values: ' + e.message; })
-    ]).then(([rs]) => {
+    ]).then(async ([rs]) => {
       if (rs) Object.assign(stk, rs);
+      if (stk.rows) {
+        try { if (liveBusy) await liveBusy; await loadLive(liveIds(S.sc), !!force); }
+        catch (e) { SD.log('travel', 'live prices failed: ' + ((e && e.message) || e), 'w'); }
+      }
     }).finally(() => { stkLoading = false; stkP = null; ping(); });
     return stkP;
   }
@@ -1702,7 +1787,7 @@ try {
   function plan(d) {
     const code = CODES.find(c => CTRY[c] === d.n);
     const items = stk.rows.filter(r => r.c === code && r.q > 0)
-      .map(r => ({ r, p: mv.v[r.id] ? mv.v[r.id] - r.cost : null }))
+      .map(r => ({ r, p: val(r.id) ? val(r.id) - r.cost : null }))
       .filter(x => x.p != null && x.p > 0)
       .sort((a, b) => b.p - a.p);
     let room = S.cap, cash = S.cash > 0 ? S.cash : Infinity, cost = 0, profit = 0, n = 0, cashLim = false;
@@ -1724,6 +1809,7 @@ try {
     const tail = '<button class="tset">Carry ' + S.cap + ' \u00b7 Cash ' + (S.cash ? money(S.cash) : 'no limit') + ' \u00b7 Edit</button></div>';
     if (!stk.rows) return head + '<div class="sub">' + SD.esc(stkLoading ? 'Loading stock...' : (stkErr || 'Stock not loaded')) + '</div></div>';
     if (!Object.keys(mv.v).length) return head + '<div class="sub">' + (SD.hasKey ? 'Values unavailable, no trip plan' : 'No API key: no trip plan') + '</div></div>';
+    ensureLive(liveIds(CODES.find(c => CTRY[c] === d.n)));
     const pl = plan(d), h = hours(d);
     if (!pl.picks.length) return head + '<div class="sub">Nothing profitable in stock here</div>' + tail;
     const shown = pl.picks.slice(0, 3).map(x => SD.esc(x.name) + ' \u00d7' + x.k).join(' \u00b7 ') + (pl.picks.length > 3 ? ' +' + (pl.picks.length - 3) + ' more' : '');
@@ -1806,19 +1892,21 @@ try {
       pcB.firstChild.textContent = S.sc === 'all' ? 'All countries' : (CTRY[S.sc] || 'All countries');
       psB.firstChild.textContent = (SORTS.find(s => s.k === S.ss) || SORTS[0]).l;
       const info = [];
-      if (stkLoading) info.push('Loading...');
+      if (stkLoading) info.push('Loading...'); else if (liveBusy) info.push('Pricing...');
       if (stk.rows) {
         info.push(stk.src + (stk.ts ? ' \u00b7 updated ' + (Date.now() / 1000 - stk.ts < 90 ? 'just now' : SD.dur(Date.now() / 1000 - stk.ts) + ' ago') : ''));
         if (stk.note) info.push(stk.note);
       }
       if (stkErr) info.push(stkErr);
+      if (liveErr) info.push(liveErr);
       if (stk.rows && !Object.keys(mv.v).length) info.push(SD.hasKey ? 'Values unavailable, profit hidden' : 'No API key: profit hidden');
       meta.textContent = info.join(' \u00b7 ');
       if (!stk.rows) { skl.innerHTML = ''; return; }
 
       const byValue = S.ss === 'value', byHour = S.ss === 'hour';
+      ensureLive(liveIds(S.sc));
       let rows = stk.rows.filter(r => S.sc === 'all' || r.c === S.sc).map(r => {
-        const v = mv.v[r.id] || 0, p = v ? v - r.cost : null;
+        const v = val(r.id), p = v ? v - r.cost : null;
         const d = destOf(r.c), h = d ? hours(d) : 0, n = afford(r.cost);
         return { r, v, p, n, ph: (p != null && h > 0) ? p * n / h : null };   // Per hour ignores shop stock, so an empty shelf keeps its place
       });
@@ -1838,7 +1926,7 @@ try {
           (fig == null ? '-' : (fig >= 0 ? '+' : '') + money(fig) + (byHour ? '/h' : '')) + '</span></div><div class="l2"></div>';
         d.querySelector('.l2').textContent = (S.sc === 'all' ? (CTRY[x.r.c] || x.r.c.toUpperCase()) + ' \u00b7 ' : '') +
           (x.r.q > 0 ? '\u00d7' + x.r.q.toLocaleString() : 'out of stock') +
-          ' \u00b7 cost ' + money(x.r.cost) + (x.v ? ' \u00b7 value ' + money(x.v) : '') +
+          ' \u00b7 cost ' + money(x.r.cost) + (x.v ? ' \u00b7 ' + (isLive(x.r.id) ? 'market ' : 'value ') + money(x.v) : '') +
           (byHour && x.p != null && x.n > 0 ? ' \u00b7 ' + money(x.p * x.n) + '/trip' + (x.r.q > 0 && x.r.q < x.n ? ' (stock-limited)' : '') : '');
         skl.appendChild(d);
       });
@@ -2500,7 +2588,7 @@ try {
     // auto (window open, page change, sort change): only targets whose data is older than 30 seconds,
     // no button cooldown, and a toast only when something failed.
     async function refresh(auto) {
-      if (busy) return;
+      if (busy) return auto ? undefined : SD.toast('Still loading...');
       if (!SD.hasKey) return auto ? undefined : SD.toast('No API key available');
       if (!auto) {
         const left = Math.ceil((COOL - (Date.now() - S.rt)) / 1000);
@@ -2955,7 +3043,7 @@ try {
 } catch (e) { console.error('Speed Dial: modules/calculator.js:', e); try { window.SpeedDial && window.SpeedDial.log('boot', 'modules/calculator.js failed: ' + (e && e.message || e), 'e'); } catch (x) { /* log not ready yet */ } }
 
 try {
-// Speed Dial module: Price Checker v0.4.2 (file pricechecker.js; internal id stays 'market' so saved menu positions and the watchlist under speedDial.market1 keep working)
+// Speed Dial module: Price Checker v0.4.3 (file pricechecker.js; internal id stays 'market' so saved menu positions and the watchlist under speedDial.market1 keep working)
 // Looks at what other players sell, straight from the official API. Four tools in one window:
 //   - Price checker: Add (search) an item, then the tab Market shows its cheapest item market listings.
 //   - Watchlist: the main view. Each item shows its lowest item market price; green = at or below the alert price you set.
@@ -2972,7 +3060,9 @@ try {
 
   const LS = 'speedDial.market1';   // { w: [{ id, name, th }], last: { id: { im } }, npc: { id: { mv, b, s } }, uc, rt }
   const MAX = 25;                   // most items on the watchlist (1 API call per item per refresh)
-  const COOL = 30000;               // Refresh button cooldown (also the age under which an opened item is not loaded again)
+  const COOL = 30000;               // Refresh button cooldown of the watchlist (also the age under which an opened item is not loaded again)
+  const MIN_ONE = 5000;             // an open item can be refreshed by hand every 5 seconds
+  const OLD = 20;                   // seconds: Torn's own data older than this gets a note
   const AUTO = 120000;              // on open, watchlist items older than this are refreshed (silently)
   const BATCH = 4;                  // items refreshed in parallel
   const SHOW = 8;                   // listings shown per source
@@ -3033,7 +3123,7 @@ try {
     const j = await SD.api('https://api.torn.com/v2/market/' + id + '/itemmarket');
     const node = j && j.itemmarket;
     if (!node) throw new Error('item market reply not understood');
-    return { l: parseListings(node), avg: node.item ? num(node.item.average_price) : 0, t: Date.now() };
+    return { l: parseListings(node), avg: node.item ? num(node.item.average_price) : 0, t: Date.now(), ct: num(node.cache_timestamp) };   // ct = when Torn built this answer (s)
   }
 
   // item list with shop prices (one call, kept in memory); Torn's buy_price is what the shop sells at, sell_price what it pays you
@@ -3164,6 +3254,7 @@ try {
     #sdial .mk .res .ty{display:block;color:var(--sd-dim);font-size:11px}
     #sdial .mk .res .st{color:var(--sd-yel);font-size:14px}
     #sdial .mk .dc{max-height:46vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y}
+    #sdial .mk .dc .note{color:var(--sd-yel);font-size:11px;line-height:1.35;margin:0 0 5px}
     #sdial .mk .dc .hd{display:flex;justify-content:space-between;color:var(--sd-dim);font-size:11px;margin-bottom:5px;line-height:1.35}
     #sdial .mk .dc .lr,#sdial .mk .dc .kv{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;background:var(--sd-bg2);margin-bottom:3px;border-left:3px solid #555}
     #sdial .mk .dc .lr.lo{border-left-color:#4a8f4e}
@@ -3261,7 +3352,7 @@ try {
     }
 
     async function refreshWatch(manual) {
-      if (rbusy) return;
+      if (rbusy) return manual ? SD.toast('Still loading...') : undefined;
       if (!SD.hasKey) return manual ? SD.toast('No API key available') : undefined;
       if (!S.w.length) return;
       if (manual) {
@@ -3351,8 +3442,8 @@ try {
       const c = cur;
       if (!c) return;
       const m = mem[c.id];
-      if (m && m.im && Date.now() - m.im.t < COOL) {
-        if (manual) SD.toast('Up to date (' + SD.hhmm(m.im.t) + ')');
+      if (m && m.im && Date.now() - m.im.t < (manual ? MIN_ONE : COOL)) {
+        if (manual) SD.toast('Just updated (' + SD.hhmm(m.im.t) + ')');
         return;
       }
       c.loading = true;
@@ -3432,6 +3523,8 @@ try {
         return w;
       }
       let h = '<div class="hd"><span>Cheapest listings' + (kind === 'im' && d.avg ? ' \u00b7 avg ' + money(d.avg) : '') + '</span><span>Updated ' + SD.hhmm(d.t) + '</span></div>';
+      const age = kind === 'im' && d.ct ? Math.round(d.t / 1000 - d.ct) : 0;   // how old the answer already was when it reached us
+      if (age > OLD) h += '<div class="note">Torn built this answer ' + SD.durS(age) + ' ago (before we asked), so it can differ from the market page.</div>';
       if (!d.l.length) h += '<div class="hint">' + 'No listings' + '</div>';
       d.l.slice(0, SHOW).forEach((x, i) => { h += '<div class="lr' + (i === 0 ? ' lo' : '') + '"><span class="p">' + money(x.p) + '</span><span class="q">\u00d7' + x.q.toLocaleString('en-US') + '</span></div>'; });
       if (d.l.length > SHOW) h += '<div class="hint">+' + (d.l.length - SHOW) + ' more</div>';
@@ -4001,6 +4094,18 @@ try {
 # Changelog
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
+
+## 0.17.0
+
+### Fixed
+- **Refresh buttons that seemed to do nothing** (Price Checker, Targets, Travel Helper, Item Dock and the shared status check). Two causes, both fixed in the core:
+  - Torn answers two identical requests within 30 seconds with the very same data, and the phone's browser could keep a copy as well. Every request now asks for fresh data.
+  - A request that stalled (bad connection) kept the window "busy" until you closed it. Requests now give up after 15 seconds and you can try again.
+- Price Checker: the refresh button inside an item can be used every 5 seconds (it was 30), and says "Still loading..." instead of staying silent while a refresh runs. Targets says the same.
+
+### Added
+- **Travel Helper 0.8.0: live item market prices in Stocks.** Profit used Torn's market value, which moves slowly. For the best items of the list (up to 15, in stock, best profit first) it now uses the cheapest listing on the item market. A row says \`market $X\` when that price is live and \`value $X\` when it is still Torn's market value. The trip plan uses the same prices. The Stocks refresh button asks for them again; otherwise a live price is reused for 2 minutes.
+- Price Checker: when Torn built its answer more than 20 seconds before we asked, a yellow note says how old it is. A refresh cannot make such data newer; it is the likely reason for a listing that is already gone on the market page.
 
 ## 0.16.2
 
