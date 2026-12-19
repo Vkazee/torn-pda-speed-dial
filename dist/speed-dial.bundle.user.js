@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Speed Dial (bundle)
 // @namespace    speeddial
-// @version      0.17.0
+// @version      0.17.1
 // @description  One floating circle for Torn PDA. Tap it to fan out your tools (Item Dock, Travel Helper). Each tool only runs while its panel is open. Page features run only while switched on in Settings.
 // @match        https://www.torn.com/*
 // @run-at       document-start
@@ -142,7 +142,7 @@ try {
 
     if (typeof window.__sdInit === 'function') { const init = window.__sdInit; window.__sdInit = null; try { await init(); } catch (e) {} }
 try {
-// Speed Dial core v0.17.0
+// Speed Dial core v0.17.1
 // One floating circle. Tap it and one circle per module fans out. Tap a module circle to open or close its floating window.
 // A module may also be a shortcut circle: { emoji, href } opens a page on tap instead of a panel.
 // At most 3 modules are shown as circles (default: Item Dock, Travel Helper, Targets). Everything else (calculator, your shortcuts, new modules)
@@ -154,7 +154,7 @@ try {
   if (window.SpeedDial) return;
 
   let KEY = '';   // the API key lives only in this closure, NOT on window.SpeedDial (page scripts could read it there)
-  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.17.0' };
+  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.17.1' };
   const POS = 'speedDial.pos1';
   const DK = 'speedDial.data1';
   const TTL = 30000;
@@ -654,6 +654,7 @@ try {
     #sdial[data-st="blk"]{--st:var(--sd-red)}
     #sdial .mod.act{border-color:var(--st)}
     #sdial .mod:active{background:var(--sd-hov)}
+    #sdial .mod.nw::before{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--sd-red);border:1.5px solid var(--sd-bg);pointer-events:none}   /* Settings gear: What's new not opened yet */
     #sdial .mod.sub::after{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--st);border:1.5px solid var(--sd-bg)}
     #sdial .emo{font-size:18px;line-height:1;pointer-events:none}
     #sdial .lb{position:absolute;top:50%;left:${FAB}px;transform:translateY(-50%);white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--sd-bg);border:1px solid var(--sd-line);color:var(--sd-text);font-size:12px;pointer-events:none}
@@ -729,10 +730,14 @@ try {
     layout();
   }
 
+  SD.paintDots = () => { if (root) markActive(); };   // called by Settings when What's new was opened
+
   function markActive() {
     circles.forEach(c => c.b.classList.toggle('act', wins.has(c.m.id)));
     const sub = SD.more().some(m => wins.has(m.id));   // something that lives in Show More is open
     circles.forEach(c => c.b.classList.toggle('sub', !!c.m.more && sub));
+    const nw = !!(SD.about && SD.about.unseen && SD.about.unseen());   // the gear gets the same red dot as the Settings menu button
+    circles.forEach(c => c.b.classList.toggle('nw', nw && c.m.id === 'settings'));
     root.classList.toggle('pnl', wins.size > 0);
   }
 
@@ -4093,19 +4098,49 @@ try {
 (function () { 'use strict'; if (window.SpeedDial) window.SpeedDial.changelogMd = `
 # Changelog
 
+<!--
+FORMAT RULES (for people and for AI assistants). Every new entry MUST look like 0.16.0 below:
+- Heading: \`## X.Y.Z\` (add \` (loader X.Y.Z)\` only when the loader changed). Newest first. Same X.Y.Z as the first line of core.js.
+- Sections, in this order, only the ones needed: \`### Added\`, \`### Changed\`, \`### Fixed\`, \`### Removed\`, \`### Docs\`.
+  Only Added, Changed, Fixed and Removed show in Settings > About > What's new, so write them for players, not developers.
+- One bullet = one change: \`- **Short title.** One or two plain sentences.\` Bold title first, no long paragraphs.
+- Details of a single change go in sub-bullets (two spaces + \`- \`), one fact per line. Max one level deep.
+- Name the tool when it is not obvious (\`Travel Helper:\`, \`Price Checker:\`). Code, keys and file names in backticks.
+- When the user must paste the loader again, start the entry with one \`> **Action needed: ...**\` line.
+- Never edit changelog.js by hand: edit this file and run ./build.sh.
+-->
+
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
+
+## 0.17.1
+
+### Added
+- **Red dot on the Settings gear.** The gear circle in the fan-out now shows the same dot, so you see that there is news before opening Settings.
+
+### Changed
+- **The "new" dot is red** (it was blue) on the gear, the menu button and the About row.
+- **The dot sits outside the box.** In Settings it now hangs on the outer corner of the menu button and the About row instead of inside them.
+
+### Docs
+- The changelog format is now written down (top of \`CHANGELOG.md\`, [docs/developing.md](docs/developing.md) and \`AGENTS.md\`), so every new entry follows the 0.16.0 layout.
 
 ## 0.17.0
 
+### Added
+- **Travel Helper 0.8.0: live market prices in Stocks.** Profit now uses the cheapest item market listing instead of Torn's slow market value.
+  - Used for the best items of the list (up to 15, in stock, best profit first).
+  - A row says \`market $X\` when the price is live and \`value $X\` when it is still Torn's market value.
+  - The trip plan uses the same prices.
+  - The Stocks refresh button asks again; otherwise a live price is reused for 2 minutes.
+- **Price Checker: age note.** A yellow note says how old the data is when Torn built its answer more than 20 seconds before we asked. A refresh cannot make such data newer; it is the likely reason a listing is already gone on the market page.
+
+### Changed
+- Price Checker and Targets: the refresh button inside an item can be used every 5 seconds (it was 30) and says "Still loading..." while a refresh runs.
+
 ### Fixed
 - **Refresh buttons that seemed to do nothing** (Price Checker, Targets, Travel Helper, Item Dock and the shared status check). Two causes, both fixed in the core:
-  - Torn answers two identical requests within 30 seconds with the very same data, and the phone's browser could keep a copy as well. Every request now asks for fresh data.
+  - Torn answers two identical requests within 30 seconds with the very same data, and the phone's browser could keep a copy too. Every request now asks for fresh data.
   - A request that stalled (bad connection) kept the window "busy" until you closed it. Requests now give up after 15 seconds and you can try again.
-- Price Checker: the refresh button inside an item can be used every 5 seconds (it was 30), and says "Still loading..." instead of staying silent while a refresh runs. Targets says the same.
-
-### Added
-- **Travel Helper 0.8.0: live item market prices in Stocks.** Profit used Torn's market value, which moves slowly. For the best items of the list (up to 15, in stock, best profit first) it now uses the cheapest listing on the item market. A row says \`market $X\` when that price is live and \`value $X\` when it is still Torn's market value. The trip plan uses the same prices. The Stocks refresh button asks for them again; otherwise a live price is reused for 2 minutes.
-- Price Checker: when Torn built its answer more than 20 seconds before we asked, a yellow note says how old it is. A refresh cannot make such data newer; it is the likely reason for a listing that is already gone on the market page.
 
 ## 0.16.2
 
@@ -4139,38 +4174,51 @@ The release version is the first line of \`core.js\`. Only the loader needs past
 - **Travel Helper 0.7.0: trip planning.**
   - New sort **Per hour** in the Stocks box (profit x carry / round trip time, stay included). It ignores shop stock, so an empty shelf keeps its place.
   - New settings **Carry** (items you can carry) and **Cash** (e.g. \`20m\`, \`500k\`; empty = no limit) in the Stocks box. Per hour and the trip plan use them.
-  - Tapping a country now shows a trip plan: **Bring** (what to carry in cash, ticket not included), **Profit**, **Per hour**, which items to buy, and whether stock or cash is the limit. The plan fills your carry with the most profitable in-stock items.
+  - Tapping a country shows a trip plan: **Bring** (cash to carry, ticket not included), **Profit**, **Per hour**, which items to buy, and whether stock or cash is the limit.
+  - The plan fills your carry with the most profitable in-stock items.
 
 ### Changed
-- Out-of-stock items are no longer moved to the bottom of the Stocks list; they stay where they rank, dimmed.
-- The country picker and the sort picker are now pop-ups in the same style as the Targets sort pop-up (replaces the plain white drop-down and the two Profit/Value buttons). The country list also shows each flight time.
+- **Out-of-stock items keep their rank.** They are no longer moved to the bottom of the Stocks list; they stay where they rank, dimmed.
+- **New pop-ups for the country and sort pickers.** Same style as the Targets sort pop-up; they replace the plain white drop-down and the two Profit/Value buttons. The country list also shows each flight time.
 
 ## 0.15.2
 
 ### Changed
-- The idle circle now slides a **quarter** (not half) past the screen edge. The share is \`IDLE_HIDE\` at the top of \`core.js\`.
+- **Idle circle slides less.** It now slides a **quarter** (not half) past the screen edge. The share is \`IDLE_HIDE\` at the top of \`core.js\`.
 
 ### Fixed
-- The idle look no longer starts over on every new page. The time of the last touch is kept for the tab (sessionStorage), so a new page continues the countdown, or starts already idle (without animating) when the circle was idle on the previous page.
+- **The idle look no longer starts over on every new page.** The time of the last touch is kept for the tab (sessionStorage).
+  - A new page continues the countdown.
+  - A page that follows an idle one starts already idle, without animating.
 
 ## 0.15.1
 
 ### Added
-- **Idle look for the main circle.** After a few seconds without a touch it turns see-through and slides partly off the screen edge; a touch on Speed Dial brings it back. It stays visible while the tool circles are fanned out. Tune or disable it with \`IDLE_MS\` at the top of \`core.js\`.
+- **Idle look for the main circle.** After a few seconds without a touch it turns see-through and slides partly off the screen edge.
+  - A touch on Speed Dial brings it back.
+  - It stays visible while the tool circles are fanned out.
+  - Tune or disable it with \`IDLE_MS\` at the top of \`core.js\`.
 
 ## 0.15.0 (loader 0.6.0)
 
 > **Action needed: paste the new \`speed-dial.loader.user.js\` into PDA once.** Everything else arrives by itself. Before your next push, run \`./build.sh\` (see [docs/developing.md](docs/developing.md)).
 
 ### Changed
-- **The loader downloads only what changed.** \`manifest.json\` now has a version per file. A saved manifest younger than two minutes is trusted without any request, files whose version is unchanged are never requested again, and a changed file is fetched from a URL that carries its version (with a size check against stale copies from GitHub's cache). A normal page load goes from about 15 downloads to none.
-- **One broken file no longer stops everything.** Only \`store.js\` and \`core.js\` are required. A module or feature that fails to download, has a syntax error or throws while loading is skipped; a red box (tap to dismiss) and a Terminal line say which, and the rest starts. If GitHub is unreachable the saved copies are used, and the manifest is retried after 30 seconds.
-- \`build.sh\` rewrites the \`v\` list in \`manifest.json\`, keeps \`SD.ver\` in step with \`core.js\`, and has a \`--check\` mode that changes nothing and fails when the manifest or the bundle is out of date.
-- The loader writes its own lines to the Terminal (\`loader\`): files downloaded or reused, skipped files, manifest problems.
-- The loader's saved copies now include the manifest and a version list under \`speedDial.src.@...\`; the old copy of the manifest and copies of files that left the manifest are removed automatically. None of it is in the Backup.
+- **The loader downloads only what changed.** \`manifest.json\` now has a version per file.
+  - A saved manifest younger than two minutes is trusted without any request.
+  - Files whose version is unchanged are never requested again.
+  - A changed file is fetched from a URL that carries its version, with a size check against stale copies from GitHub's cache.
+  - A normal page load goes from about 15 downloads to none.
+- **One broken file no longer stops everything.** Only \`store.js\` and \`core.js\` are required.
+  - A module or feature that fails to download, has a syntax error or throws while loading is skipped.
+  - A red box (tap to dismiss) and a Terminal line say which; the rest starts.
+  - If GitHub is unreachable the saved copies are used, and the manifest is retried after 30 seconds.
+- **\`build.sh\` does more.** It rewrites the \`v\` list in \`manifest.json\`, keeps \`SD.ver\` in step with \`core.js\`, and has a \`--check\` mode that changes nothing and fails when the manifest or the bundle is out of date.
+- **The loader writes to the Terminal** (\`loader\`): files downloaded or reused, skipped files, manifest problems.
+- **The loader's saved copies** now include the manifest and a version list under \`speedDial.src.@...\`. The old manifest copy and copies of files that left the manifest are removed automatically. None of it is in the Backup.
 
 ### Fixed
-- \`SD.ver\` said 0.14.1 while the file header said 0.14.2. The version shown in the Terminal and written into backups now always comes from the first line of \`core.js\`.
+- **Wrong version in the Terminal and backups.** \`SD.ver\` said 0.14.1 while the file header said 0.14.2. It now always comes from the first line of \`core.js\`.
 
 ### Docs
 - The README is now short; usage and development are split into [docs/using.md](docs/using.md) and [docs/developing.md](docs/developing.md).
@@ -4437,7 +4485,7 @@ try {
 } catch (e) { console.error('Speed Dial: modules/about.js:', e); try { window.SpeedDial && window.SpeedDial.log('boot', 'modules/about.js failed: ' + (e && e.message || e), 'e'); } catch (x) { /* log not ready yet */ } }
 
 try {
-// Speed Dial module: Settings v0.12.0
+// Speed Dial module: Settings v0.12.1
 // The pinned gear circle (always last, cannot be hidden). Pages are chosen from a Torn-style menu:
 // tap the 3-line button, a list of pages opens, tap one to go there. To add a page later, add an entry
 // to PAGES (id, label, icon, optional show hook) and a matching <div class="pg ID"> in the markup.
@@ -4454,7 +4502,7 @@ try {
 //   Terminal      - the debug log (SD.log in core.js): what Speed Dial did, API calls, storage writes, warnings and errors.
 //                   Lines live in memory only; Save keeps a copy in storage so it survives a reload (view it with Saved).
 //   About         - the last page of the menu: what each tool and feature does, the changelog and some info about this install
-//                   (modules/about.js). The menu button and the About row show a dot until What's new was opened for the current version.
+//                   (modules/about.js). The gear circle, the menu button and the About row show a red dot until What's new was opened for the current version.
 // Nothing is read from or clicked on the page. Only torn.com pages are accepted.
 (function () {
   'use strict';
@@ -4513,13 +4561,12 @@ try {
 
   const CSS = `
     #sdial .cz .nav{display:flex;align-items:center;gap:8px;height:34px;margin-bottom:6px}
-    #sdial .cz .nw::after{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--sd-blue)}
-    #sdial .cz .mn .mi.nw::after{top:50%;right:12px;margin-top:-3.5px}
+    #sdial .cz .nw::after{content:'';position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--sd-red);border:1.5px solid var(--sd-bg);pointer-events:none}   /* red dot sits on the outer corner of the box, not inside it */
     #sdial .cz .nav .hb{position:relative;flex:0 0 auto;width:38px;height:var(--sd-h);padding:0;display:flex;align-items:center;justify-content:center}
     #sdial .cz .nav .hb svg{width:20px;height:20px;fill:none;stroke:var(--sd-text2);stroke-width:2;stroke-linecap:round}
     #sdial .cz .nav .hb.on{background:var(--sd-line);border-color:#5a5a5a}
     #sdial .cz .nav .cur{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--sd-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #sdial .cz .mn{display:none;max-height:42vh;overflow-y:auto;touch-action:pan-y;margin-bottom:2px}
+    #sdial .cz .mn{display:none;max-height:42vh;overflow-y:auto;touch-action:pan-y;margin-bottom:2px;padding:4px 6px 0 0}   /* room for the dot on the corner of a row */
     #sdial .cz.nav-open .mn{display:block}
     #sdial .cz.nav-open .pg{display:none !important}
     #sdial .cz .mn .mi{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;margin-bottom:3px;border-radius:8px;border:1px solid transparent;background:var(--sd-bg2);color:var(--sd-text2);font-size:13px;text-align:left}
@@ -4668,6 +4715,7 @@ try {
       hb.classList.toggle('nw', nw);
       const mi = mn.querySelector('.mi[data-p="pi"]');
       if (mi) mi.classList.toggle('nw', nw);
+      if (SD.paintDots) SD.paintDots();   // the gear circle follows
     }
     function renderAbout() {
       const box = el.querySelector('.pg.pi');

@@ -1,4 +1,4 @@
-// Speed Dial module: Settings v0.12.0
+// Speed Dial module: Settings v0.12.1
 // The pinned gear circle (always last, cannot be hidden). Pages are chosen from a Torn-style menu:
 // tap the 3-line button, a list of pages opens, tap one to go there. To add a page later, add an entry
 // to PAGES (id, label, icon, optional show hook) and a matching <div class="pg ID"> in the markup.
@@ -15,7 +15,7 @@
 //   Terminal      - the debug log (SD.log in core.js): what Speed Dial did, API calls, storage writes, warnings and errors.
 //                   Lines live in memory only; Save keeps a copy in storage so it survives a reload (view it with Saved).
 //   About         - the last page of the menu: what each tool and feature does, the changelog and some info about this install
-//                   (modules/about.js). The menu button and the About row show a dot until What's new was opened for the current version.
+//                   (modules/about.js). The gear circle, the menu button and the About row show a red dot until What's new was opened for the current version.
 // Nothing is read from or clicked on the page. Only torn.com pages are accepted.
 (function () {
   'use strict';
@@ -74,13 +74,12 @@
 
   const CSS = `
     #sdial .cz .nav{display:flex;align-items:center;gap:8px;height:34px;margin-bottom:6px}
-    #sdial .cz .nw::after{content:'';position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--sd-blue)}
-    #sdial .cz .mn .mi.nw::after{top:50%;right:12px;margin-top:-3.5px}
+    #sdial .cz .nw::after{content:'';position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--sd-red);border:1.5px solid var(--sd-bg);pointer-events:none}   /* red dot sits on the outer corner of the box, not inside it */
     #sdial .cz .nav .hb{position:relative;flex:0 0 auto;width:38px;height:var(--sd-h);padding:0;display:flex;align-items:center;justify-content:center}
     #sdial .cz .nav .hb svg{width:20px;height:20px;fill:none;stroke:var(--sd-text2);stroke-width:2;stroke-linecap:round}
     #sdial .cz .nav .hb.on{background:var(--sd-line);border-color:#5a5a5a}
     #sdial .cz .nav .cur{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--sd-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #sdial .cz .mn{display:none;max-height:42vh;overflow-y:auto;touch-action:pan-y;margin-bottom:2px}
+    #sdial .cz .mn{display:none;max-height:42vh;overflow-y:auto;touch-action:pan-y;margin-bottom:2px;padding:4px 6px 0 0}   /* room for the dot on the corner of a row */
     #sdial .cz.nav-open .mn{display:block}
     #sdial .cz.nav-open .pg{display:none !important}
     #sdial .cz .mn .mi{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;margin-bottom:3px;border-radius:8px;border:1px solid transparent;background:var(--sd-bg2);color:var(--sd-text2);font-size:13px;text-align:left}
@@ -229,6 +228,7 @@
       hb.classList.toggle('nw', nw);
       const mi = mn.querySelector('.mi[data-p="pi"]');
       if (mi) mi.classList.toggle('nw', nw);
+      if (SD.paintDots) SD.paintDots();   // the gear circle follows
     }
     function renderAbout() {
       const box = el.querySelector('.pg.pi');

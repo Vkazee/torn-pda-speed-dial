@@ -63,6 +63,7 @@ Publishing your own changes is a two-step habit: edit, then run `./build.sh` bef
 | `dist/` | The offline single-file bundle |
 | `docs/` | [Using Speed Dial](docs/using.md) and [Developing](docs/developing.md) |
 | `CHANGELOG.md` | What changed, and when the loader must be pasted again |
+| `AGENTS.md` | Short rules for AI assistants (release steps, changelog format) |
 
 ## Credits
 

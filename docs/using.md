@@ -42,7 +42,7 @@ Features run on a Torn page itself instead of in a window. They are **off by def
 - **Shortcut**: add your own emoji circle for a torn.com page (or tap "This page" while on it).
 - **Backup**: see below.
 - **Terminal**: see below.
-- **About** (last in the menu): **Modules** explains every tool and page feature in one line (tap a row), **What's new** is the changelog, **Info** shows the version, API key and storage status, the hosts Speed Dial talks to and the credits. A blue dot on the menu button and the About row means the changelog of this version has not been opened yet.
+- **About** (last in the menu): **Modules** explains every tool and page feature in one line (tap a row), **What's new** is the changelog, **Info** shows the version, API key and storage status, the hosts Speed Dial talks to and the credits. A red dot on the gear circle, the menu button and the About row means the changelog of this version has not been opened yet.
 
 ## Saved data and backup
 

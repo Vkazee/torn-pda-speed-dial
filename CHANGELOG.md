@@ -1,18 +1,48 @@
 # Changelog
 
+<!--
+FORMAT RULES (for people and for AI assistants). Every new entry MUST look like 0.16.0 below:
+- Heading: `## X.Y.Z` (add ` (loader X.Y.Z)` only when the loader changed). Newest first. Same X.Y.Z as the first line of core.js.
+- Sections, in this order, only the ones needed: `### Added`, `### Changed`, `### Fixed`, `### Removed`, `### Docs`.
+  Only Added, Changed, Fixed and Removed show in Settings > About > What's new, so write them for players, not developers.
+- One bullet = one change: `- **Short title.** One or two plain sentences.` Bold title first, no long paragraphs.
+- Details of a single change go in sub-bullets (two spaces + `- `), one fact per line. Max one level deep.
+- Name the tool when it is not obvious (`Travel Helper:`, `Price Checker:`). Code, keys and file names in backticks.
+- When the user must paste the loader again, start the entry with one `> **Action needed: ...**` line.
+- Never edit changelog.js by hand: edit this file and run ./build.sh.
+-->
+
 The release version is the first line of `core.js`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
+
+## 0.17.1
+
+### Added
+- **Red dot on the Settings gear.** The gear circle in the fan-out now shows the same dot, so you see that there is news before opening Settings.
+
+### Changed
+- **The "new" dot is red** (it was blue) on the gear, the menu button and the About row.
+- **The dot sits outside the box.** In Settings it now hangs on the outer corner of the menu button and the About row instead of inside them.
+
+### Docs
+- The changelog format is now written down (top of `CHANGELOG.md`, [docs/developing.md](docs/developing.md) and `AGENTS.md`), so every new entry follows the 0.16.0 layout.
 
 ## 0.17.0
 
+### Added
+- **Travel Helper 0.8.0: live market prices in Stocks.** Profit now uses the cheapest item market listing instead of Torn's slow market value.
+  - Used for the best items of the list (up to 15, in stock, best profit first).
+  - A row says `market $X` when the price is live and `value $X` when it is still Torn's market value.
+  - The trip plan uses the same prices.
+  - The Stocks refresh button asks again; otherwise a live price is reused for 2 minutes.
+- **Price Checker: age note.** A yellow note says how old the data is when Torn built its answer more than 20 seconds before we asked. A refresh cannot make such data newer; it is the likely reason a listing is already gone on the market page.
+
+### Changed
+- Price Checker and Targets: the refresh button inside an item can be used every 5 seconds (it was 30) and says "Still loading..." while a refresh runs.
+
 ### Fixed
 - **Refresh buttons that seemed to do nothing** (Price Checker, Targets, Travel Helper, Item Dock and the shared status check). Two causes, both fixed in the core:
-  - Torn answers two identical requests within 30 seconds with the very same data, and the phone's browser could keep a copy as well. Every request now asks for fresh data.
+  - Torn answers two identical requests within 30 seconds with the very same data, and the phone's browser could keep a copy too. Every request now asks for fresh data.
   - A request that stalled (bad connection) kept the window "busy" until you closed it. Requests now give up after 15 seconds and you can try again.
-- Price Checker: the refresh button inside an item can be used every 5 seconds (it was 30), and says "Still loading..." instead of staying silent while a refresh runs. Targets says the same.
-
-### Added
-- **Travel Helper 0.8.0: live item market prices in Stocks.** Profit used Torn's market value, which moves slowly. For the best items of the list (up to 15, in stock, best profit first) it now uses the cheapest listing on the item market. A row says `market $X` when that price is live and `value $X` when it is still Torn's market value. The trip plan uses the same prices. The Stocks refresh button asks for them again; otherwise a live price is reused for 2 minutes.
-- Price Checker: when Torn built its answer more than 20 seconds before we asked, a yellow note says how old it is. A refresh cannot make such data newer; it is the likely reason for a listing that is already gone on the market page.
 
 ## 0.16.2
 
@@ -46,38 +76,51 @@ The release version is the first line of `core.js`. Only the loader needs pastin
 - **Travel Helper 0.7.0: trip planning.**
   - New sort **Per hour** in the Stocks box (profit x carry / round trip time, stay included). It ignores shop stock, so an empty shelf keeps its place.
   - New settings **Carry** (items you can carry) and **Cash** (e.g. `20m`, `500k`; empty = no limit) in the Stocks box. Per hour and the trip plan use them.
-  - Tapping a country now shows a trip plan: **Bring** (what to carry in cash, ticket not included), **Profit**, **Per hour**, which items to buy, and whether stock or cash is the limit. The plan fills your carry with the most profitable in-stock items.
+  - Tapping a country shows a trip plan: **Bring** (cash to carry, ticket not included), **Profit**, **Per hour**, which items to buy, and whether stock or cash is the limit.
+  - The plan fills your carry with the most profitable in-stock items.
 
 ### Changed
-- Out-of-stock items are no longer moved to the bottom of the Stocks list; they stay where they rank, dimmed.
-- The country picker and the sort picker are now pop-ups in the same style as the Targets sort pop-up (replaces the plain white drop-down and the two Profit/Value buttons). The country list also shows each flight time.
+- **Out-of-stock items keep their rank.** They are no longer moved to the bottom of the Stocks list; they stay where they rank, dimmed.
+- **New pop-ups for the country and sort pickers.** Same style as the Targets sort pop-up; they replace the plain white drop-down and the two Profit/Value buttons. The country list also shows each flight time.
 
 ## 0.15.2
 
 ### Changed
-- The idle circle now slides a **quarter** (not half) past the screen edge. The share is `IDLE_HIDE` at the top of `core.js`.
+- **Idle circle slides less.** It now slides a **quarter** (not half) past the screen edge. The share is `IDLE_HIDE` at the top of `core.js`.
 
 ### Fixed
-- The idle look no longer starts over on every new page. The time of the last touch is kept for the tab (sessionStorage), so a new page continues the countdown, or starts already idle (without animating) when the circle was idle on the previous page.
+- **The idle look no longer starts over on every new page.** The time of the last touch is kept for the tab (sessionStorage).
+  - A new page continues the countdown.
+  - A page that follows an idle one starts already idle, without animating.
 
 ## 0.15.1
 
 ### Added
-- **Idle look for the main circle.** After a few seconds without a touch it turns see-through and slides partly off the screen edge; a touch on Speed Dial brings it back. It stays visible while the tool circles are fanned out. Tune or disable it with `IDLE_MS` at the top of `core.js`.
+- **Idle look for the main circle.** After a few seconds without a touch it turns see-through and slides partly off the screen edge.
+  - A touch on Speed Dial brings it back.
+  - It stays visible while the tool circles are fanned out.
+  - Tune or disable it with `IDLE_MS` at the top of `core.js`.
 
 ## 0.15.0 (loader 0.6.0)
 
 > **Action needed: paste the new `speed-dial.loader.user.js` into PDA once.** Everything else arrives by itself. Before your next push, run `./build.sh` (see [docs/developing.md](docs/developing.md)).
 
 ### Changed
-- **The loader downloads only what changed.** `manifest.json` now has a version per file. A saved manifest younger than two minutes is trusted without any request, files whose version is unchanged are never requested again, and a changed file is fetched from a URL that carries its version (with a size check against stale copies from GitHub's cache). A normal page load goes from about 15 downloads to none.
-- **One broken file no longer stops everything.** Only `store.js` and `core.js` are required. A module or feature that fails to download, has a syntax error or throws while loading is skipped; a red box (tap to dismiss) and a Terminal line say which, and the rest starts. If GitHub is unreachable the saved copies are used, and the manifest is retried after 30 seconds.
-- `build.sh` rewrites the `v` list in `manifest.json`, keeps `SD.ver` in step with `core.js`, and has a `--check` mode that changes nothing and fails when the manifest or the bundle is out of date.
-- The loader writes its own lines to the Terminal (`loader`): files downloaded or reused, skipped files, manifest problems.
-- The loader's saved copies now include the manifest and a version list under `speedDial.src.@...`; the old copy of the manifest and copies of files that left the manifest are removed automatically. None of it is in the Backup.
+- **The loader downloads only what changed.** `manifest.json` now has a version per file.
+  - A saved manifest younger than two minutes is trusted without any request.
+  - Files whose version is unchanged are never requested again.
+  - A changed file is fetched from a URL that carries its version, with a size check against stale copies from GitHub's cache.
+  - A normal page load goes from about 15 downloads to none.
+- **One broken file no longer stops everything.** Only `store.js` and `core.js` are required.
+  - A module or feature that fails to download, has a syntax error or throws while loading is skipped.
+  - A red box (tap to dismiss) and a Terminal line say which; the rest starts.
+  - If GitHub is unreachable the saved copies are used, and the manifest is retried after 30 seconds.
+- **`build.sh` does more.** It rewrites the `v` list in `manifest.json`, keeps `SD.ver` in step with `core.js`, and has a `--check` mode that changes nothing and fails when the manifest or the bundle is out of date.
+- **The loader writes to the Terminal** (`loader`): files downloaded or reused, skipped files, manifest problems.
+- **The loader's saved copies** now include the manifest and a version list under `speedDial.src.@...`. The old manifest copy and copies of files that left the manifest are removed automatically. None of it is in the Backup.
 
 ### Fixed
-- `SD.ver` said 0.14.1 while the file header said 0.14.2. The version shown in the Terminal and written into backups now always comes from the first line of `core.js`.
+- **Wrong version in the Terminal and backups.** `SD.ver` said 0.14.1 while the file header said 0.14.2. It now always comes from the first line of `core.js`.
 
 ### Docs
 - The README is now short; usage and development are split into [docs/using.md](docs/using.md) and [docs/developing.md](docs/developing.md).

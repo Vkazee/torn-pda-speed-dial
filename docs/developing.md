@@ -16,7 +16,7 @@ For anyone changing the code or adding a tool. Day-to-day use is in [using.md](u
 
 Every change to a file listed in `manifest.json` goes through the same two steps:
 
-1. Edit. For a release, bump the version on the first line of `core.js` (`// Speed Dial core vX.Y.Z`) and add an entry to [CHANGELOG.md](../CHANGELOG.md).
+1. Edit. For a release, bump the version on the first line of `core.js` (`// Speed Dial core vX.Y.Z`) and add an entry to [CHANGELOG.md](../CHANGELOG.md) in the [required format](#changelog-format-required).
 2. Run `./build.sh`, then push **everything it touched** (`manifest.json`, `dist/`, and `core.js` if it synced the version).
 
 `./build.sh` does four things:
@@ -29,6 +29,17 @@ Every change to a file listed in `manifest.json` goes through the same two steps
 **Forgetting step 2 means nobody gets your edit**, because the loader only downloads a file again when its version in the manifest changed. `./build.sh --check` changes nothing and exits with 1 when the manifest or the bundle is out of date; use it before a push, or in CI.
 
 `build.sh` needs only a POSIX shell (`cksum`, `sed`, `awk`), so it runs on Termux, Linux and macOS. To check a file for syntax errors quickly: `node --check modules/name.js`.
+
+### Changelog format (required)
+
+Every entry in `CHANGELOG.md` follows the layout of **0.16.0**. The same rules sit in a comment at the top of that file, and in `AGENTS.md` for AI assistants.
+
+- Heading `## X.Y.Z` (newest first, same version as the first line of `core.js`). Add ` (loader X.Y.Z)` only when the loader changed, and then start with a `> **Action needed: ...**` line.
+- Sections in this order, only those needed: `### Added`, `### Changed`, `### Fixed`, `### Removed`, `### Docs`. Only the first four show in Settings > About > What's new.
+- One bullet per change: `- **Short title.** One or two plain sentences.` The title is bold; no long paragraphs.
+- Details of one change go in sub-bullets (one fact per line, one level deep).
+- Name the tool when it is not obvious (`Travel Helper:`, `Price Checker:`). Code, keys and file names go in backticks.
+- Write for players, not developers. Run `./build.sh` afterwards so `changelog.js` follows.
 
 ### Versions
 

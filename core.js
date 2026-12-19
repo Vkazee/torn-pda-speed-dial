@@ -1,4 +1,4 @@
-// Speed Dial core v0.17.0
+// Speed Dial core v0.17.1
 // One floating circle. Tap it and one circle per module fans out. Tap a module circle to open or close its floating window.
 // A module may also be a shortcut circle: { emoji, href } opens a page on tap instead of a panel.
 // At most 3 modules are shown as circles (default: Item Dock, Travel Helper, Targets). Everything else (calculator, your shortcuts, new modules)
@@ -10,7 +10,7 @@
   if (window.SpeedDial) return;
 
   let KEY = '';   // the API key lives only in this closure, NOT on window.SpeedDial (page scripts could read it there)
-  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.17.0' };
+  const SD = window.SpeedDial = { mods: [], hasKey: false, started: false, ver: '0.17.1' };
   const POS = 'speedDial.pos1';
   const DK = 'speedDial.data1';
   const TTL = 30000;
@@ -510,6 +510,7 @@
     #sdial[data-st="blk"]{--st:var(--sd-red)}
     #sdial .mod.act{border-color:var(--st)}
     #sdial .mod:active{background:var(--sd-hov)}
+    #sdial .mod.nw::before{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--sd-red);border:1.5px solid var(--sd-bg);pointer-events:none}   /* Settings gear: What's new not opened yet */
     #sdial .mod.sub::after{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--st);border:1.5px solid var(--sd-bg)}
     #sdial .emo{font-size:18px;line-height:1;pointer-events:none}
     #sdial .lb{position:absolute;top:50%;left:${FAB}px;transform:translateY(-50%);white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--sd-bg);border:1px solid var(--sd-line);color:var(--sd-text);font-size:12px;pointer-events:none}
@@ -585,10 +586,14 @@
     layout();
   }
 
+  SD.paintDots = () => { if (root) markActive(); };   // called by Settings when What's new was opened
+
   function markActive() {
     circles.forEach(c => c.b.classList.toggle('act', wins.has(c.m.id)));
     const sub = SD.more().some(m => wins.has(m.id));   // something that lives in Show More is open
     circles.forEach(c => c.b.classList.toggle('sub', !!c.m.more && sub));
+    const nw = !!(SD.about && SD.about.unseen && SD.about.unseen());   // the gear gets the same red dot as the Settings menu button
+    circles.forEach(c => c.b.classList.toggle('nw', nw && c.m.id === 'settings'));
     root.classList.toggle('pnl', wins.size > 0);
   }
 
