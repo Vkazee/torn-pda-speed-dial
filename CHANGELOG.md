@@ -21,6 +21,7 @@ The release version is the first line of `core.js`. Only the loader needs pastin
 
 ### Changed
 - **The "new" dot is red** (it was blue) on the gear, the menu button and the About row.
+- **Smaller, same-size dots.** The dots on the gear, the menu button, the About row and Show More are now all the same small size.
 - **The dot sits outside the box.** In Settings it now hangs on the outer corner of the menu button and the About row instead of inside them.
 
 ### Docs

@@ -654,8 +654,8 @@ try {
     #sdial[data-st="blk"]{--st:var(--sd-red)}
     #sdial .mod.act{border-color:var(--st)}
     #sdial .mod:active{background:var(--sd-hov)}
-    #sdial .mod.nw::before{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--sd-red);border:1.5px solid var(--sd-bg);pointer-events:none}   /* Settings gear: What's new not opened yet */
-    #sdial .mod.sub::after{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--st);border:1.5px solid var(--sd-bg)}
+    #sdial .mod.nw::before{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--sd-red);border:1px solid var(--sd-bg);pointer-events:none}   /* Settings gear: What's new not opened yet */
+    #sdial .mod.sub::after{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--st);border:1px solid var(--sd-bg)}   /* every dot: 6px, same corner */
     #sdial .emo{font-size:18px;line-height:1;pointer-events:none}
     #sdial .lb{position:absolute;top:50%;left:${FAB}px;transform:translateY(-50%);white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--sd-bg);border:1px solid var(--sd-line);color:var(--sd-text);font-size:12px;pointer-events:none}
     #sdial.r .lb{left:auto;right:${FAB}px}
@@ -4119,6 +4119,7 @@ The release version is the first line of \`core.js\`. Only the loader needs past
 
 ### Changed
 - **The "new" dot is red** (it was blue) on the gear, the menu button and the About row.
+- **Smaller, same-size dots.** The dots on the gear, the menu button, the About row and Show More are now all the same small size.
 - **The dot sits outside the box.** In Settings it now hangs on the outer corner of the menu button and the About row instead of inside them.
 
 ### Docs
@@ -4561,12 +4562,12 @@ try {
 
   const CSS = `
     #sdial .cz .nav{display:flex;align-items:center;gap:8px;height:34px;margin-bottom:6px}
-    #sdial .cz .nw::after{content:'';position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--sd-red);border:1.5px solid var(--sd-bg);pointer-events:none}   /* red dot sits on the outer corner of the box, not inside it */
+    #sdial .cz .nw::after{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--sd-red);border:1px solid var(--sd-bg);pointer-events:none}   /* red dot sits on the outer corner of the box, not inside it */
     #sdial .cz .nav .hb{position:relative;flex:0 0 auto;width:38px;height:var(--sd-h);padding:0;display:flex;align-items:center;justify-content:center}
     #sdial .cz .nav .hb svg{width:20px;height:20px;fill:none;stroke:var(--sd-text2);stroke-width:2;stroke-linecap:round}
     #sdial .cz .nav .hb.on{background:var(--sd-line);border-color:#5a5a5a}
     #sdial .cz .nav .cur{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--sd-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #sdial .cz .mn{display:none;max-height:42vh;overflow-y:auto;touch-action:pan-y;margin-bottom:2px;padding:4px 6px 0 0}   /* room for the dot on the corner of a row */
+    #sdial .cz .mn{display:none;max-height:42vh;overflow-y:auto;touch-action:pan-y;margin-bottom:2px;padding:2px 3px 0 0}   /* room for the dot on the corner of a row */
     #sdial .cz.nav-open .mn{display:block}
     #sdial .cz.nav-open .pg{display:none !important}
     #sdial .cz .mn .mi{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;margin-bottom:3px;border-radius:8px;border:1px solid transparent;background:var(--sd-bg2);color:var(--sd-text2);font-size:13px;text-align:left}

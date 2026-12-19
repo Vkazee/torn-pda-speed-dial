@@ -510,8 +510,8 @@
     #sdial[data-st="blk"]{--st:var(--sd-red)}
     #sdial .mod.act{border-color:var(--st)}
     #sdial .mod:active{background:var(--sd-hov)}
-    #sdial .mod.nw::before{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:var(--sd-red);border:1.5px solid var(--sd-bg);pointer-events:none}   /* Settings gear: What's new not opened yet */
-    #sdial .mod.sub::after{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--st);border:1.5px solid var(--sd-bg)}
+    #sdial .mod.nw::before{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--sd-red);border:1px solid var(--sd-bg);pointer-events:none}   /* Settings gear: What's new not opened yet */
+    #sdial .mod.sub::after{content:'';position:absolute;top:-1px;right:-1px;width:6px;height:6px;border-radius:50%;background:var(--st);border:1px solid var(--sd-bg)}   /* every dot: 6px, same corner */
     #sdial .emo{font-size:18px;line-height:1;pointer-events:none}
     #sdial .lb{position:absolute;top:50%;left:${FAB}px;transform:translateY(-50%);white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--sd-bg);border:1px solid var(--sd-line);color:var(--sd-text);font-size:12px;pointer-events:none}
     #sdial.r .lb{left:auto;right:${FAB}px}
