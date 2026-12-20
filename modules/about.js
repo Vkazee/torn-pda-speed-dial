@@ -1,10 +1,10 @@
-// Speed Dial: About page v0.1.0
+// Speed Dial: About page v0.1.1
 // Not a circle of its own: Settings shows it as the last page of its menu (Settings > About) by calling SD.about.render(box, onSeen).
 // Three tabs:
 //   Modules     - every tool and every page feature, one line each; tap a row for what it does. Built from SD.mods / SD.features,
 //                 so a new tool or feature shows up by itself. Text comes from `about` in SD.register({ ... }) or from DESC below.
 //   What's new  - the changelog. CHANGELOG.md is embedded by build.sh as SD.changelogMd (file changelog.js); only Added / Changed / Fixed show.
-//   Info        - version, API key and storage status, the hosts Speed Dial talks to, credits.
+//   Info        - version, API key and storage status, the hosts Speed Dial talks to, credits (one card per project, see CREDITS).
 // The "new" dot (on the menu button and the About row in Settings) shows until What's new has been opened for the current version.
 // Nothing here calls the API or touches the page.
 (function () {
@@ -32,6 +32,13 @@
     ['www.torn.com', 'Using an item and your own navigation, with your normal logged-in session.'],
     ['raw.githubusercontent.com', 'Downloading Speed Dial\'s own code (the loader).'],
     ['yata.yt, api.prombot.co.uk', 'Foreign shop stock for the Travel Helper. No API key sent.']
+  ];
+
+  // credits, one card per project: [name, by, licence ('' when none), where it is used]. Add a line here when code or data from someone else is used.
+  const CREDITS = [
+    ['Christmas Town Helper +', 'Hardy [2131687] and zstorm [2268511]', 'MIT License', 'Christmas Town Helper (page feature)'],
+    ['GymIQ', 'ClasixTV', 'MIT License', 'Gym Guide (page feature), ratio logic'],
+    ['YATA and Prometheus', 'community services', '', 'Travel Helper, foreign stock data']
   ];
 
   const CSS = `
@@ -73,6 +80,7 @@
     #sdial .ab .hs{margin-bottom:3px;padding:6px 10px;border-radius:8px;background:var(--sd-bg2);border:1px solid var(--sd-line);font-size:12px;line-height:1.4}
     #sdial .ab .hs b{display:block;font-weight:600;color:var(--sd-text)}
     #sdial .ab .hs span{color:#bdbdbd}
+    #sdial .ab .hs small{display:block;margin-top:2px;font-size:11px;color:var(--sd-dim)}
     #sdial .ab .nt{padding:6px 4px;font-size:11px;line-height:1.4;color:var(--sd-dim)}
     #sdial .ab .em{padding:10px 4px;font-size:12px;color:var(--sd-dim);text-align:center}
   `;
@@ -216,10 +224,19 @@
     n.textContent = 'Links only go to torn.com pages. Nothing else is sent anywhere. What Speed Dial did, including warnings and errors: Settings > Terminal.';
     v.appendChild(n);
     v.appendChild(head('Credits'));
-    const c = document.createElement('div');
-    c.className = 'nt';
-    c.textContent = 'The Gym Guide ratio logic is adapted from GymIQ by ClasixTV (MIT License). Foreign stock data comes from the community services YATA and Prometheus.';
-    v.appendChild(c);
+    CREDITS.forEach(c => {
+      const d = document.createElement('div');
+      d.className = 'hs';
+      d.innerHTML = '<b></b><span></span><small></small>';
+      d.querySelector('b').textContent = c[0];
+      d.querySelector('span').textContent = 'By ' + c[1];
+      d.querySelector('small').textContent = (c[2] ? c[2] + ' \u00b7 ' : '') + c[3];
+      v.appendChild(d);
+    });
+    const cn = document.createElement('div');
+    cn.className = 'nt';
+    cn.textContent = 'Code adapted from other projects keeps its authors and licence.';
+    v.appendChild(cn);
   }
 
   const TABS = [['mods', 'Modules', tabModules], ['new', 'What\'s new', tabNew], ['info', 'Info', tabInfo]];

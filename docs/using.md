@@ -34,6 +34,12 @@ Features run on a Torn page itself instead of in a window. They are **off by def
 
 - **Gym Guide** (Gym page): highlights the gym tile to train next, from your chosen stat ratio, and shows a progress panel under the gym icons. It reads only what the page shows and uses no API. The old standalone Gym Guide script must be removed from PDA; the feature refuses to start while it is installed.
 - **Casino helpers** (High-Low, Blackjack, Poker pages): a panel under the page title with the odds and a suggested move. They read the cards and enabled buttons on the page, never click anything and use no API. If the page layout is not recognised, use **Manual** to enter the cards yourself, and the Terminal logs what the helper saw, which is what is needed to adjust the detection. No strategy beats the house over time; this only helps you avoid picking worse than necessary.
+- **Christmas Town Helper** (Christmas Town page, group Events): highlights items, chests, keys, Santa and other NPCs on the map and lists what is near you; helps with the Word Fixer, Hangman, Typocalypse and Garland Assemble mini games and hides the wrong prizes in Wreath, Snowball Shooter and Santa Claws; and adds a Chest Decoder, a bigger map with optional fog, and an on-screen joystick.
+  - It reads the answers the page already receives (through a thin wrapper around `fetch` that is removed when you switch the feature off) and never clicks, buys or opens anything for you. The joystick only sends the arrow keys you steer with, and the Garland helper only marks tiles for you to click.
+  - The buttons in its box: joystick, Chest Decoder, bigger map, fog, items found, and the gear for its own options (what to highlight, colours, which mini game helpers, chirp alert). The map tools hide while a mini game is open.
+  - **Items found** keeps a count of the items you win (saved on the phone and part of the backup). Names and values come from the Torn API through the shared item list, so no other site is contacted.
+  - The map is read from your first step after Speed Dial started, so the nearby lists fill in after you move once.
+  - The old standalone "Christmas Town Helper +" script must be removed from PDA; the feature refuses to start while it is installed. Based on that script by Hardy [2131687] and zstorm [2268511] (MIT License); the Garland Assemble solver is new, written for Speed Dial.
 
 ## Settings
 

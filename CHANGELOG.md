@@ -14,6 +14,24 @@ FORMAT RULES (for people and for AI assistants). Every new entry MUST look like 
 
 The release version is the first line of `core.js`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.18.0
+
+### Added
+- **Christmas Town Helper (new page feature).** Switch it on in Settings > Features (group Events); it runs on the Christmas Town page.
+  - Highlights items, chests, keys, Santa and other NPCs on the map, and lists what is near you.
+  - Mini game helpers: Word Fixer, Hangman, Typocalypse and Garland Assemble, and it hides the wrong prizes in Christmas Wreath, Snowball Shooter and Santa Claws.
+  - Chest Decoder: type your guess, tap R / O / G like the game shows, and it suggests the next code.
+  - Bigger map, fog and an on-screen joystick. These hide while a mini game is open.
+  - Items Table: the items you found, with their value from the Torn API.
+  - It only reads the page and never clicks for you. Its options are behind the gear in its box on the page.
+  - Remove the standalone "Christmas Town Helper +" script from PDA first. The feature refuses to start while it is installed.
+
+### Changed
+- **Settings > About > Info: credits.** Each credit is now its own card (name, author, licence, where it is used) instead of one long line. The Christmas Town Helper credit is in there.
+
+### Docs
+- `README.md` and `docs/using.md` describe the new feature and credit its authors.
+
 ## 0.17.1
 
 ### Added

@@ -19,6 +19,7 @@ Tools only run while their window is open: no background timers, no polling, no 
 |---|---|
 | **Gym Guide** | Highlights the gym to train next and shows progress |
 | **High-Low / Blackjack / Poker Helper** | Read-only odds panels on the casino pages |
+| **Christmas Town Helper** | Highlights items and chests on the map, mini game helpers, Chest Decoder, bigger map and joystick |
 
 All of it is explained in [docs/using.md](docs/using.md).
 
@@ -67,4 +68,4 @@ Publishing your own changes is a two-step habit: edit, then run `./build.sh` bef
 
 ## Credits
 
-The Gym Guide's ratio logic is adapted from [GymIQ](https://github.com/CLASIX/GymIQ---Torn-Ratio-Helper) by ClasixTV (MIT License). Foreign stock data in the Travel Helper comes from the community services YATA and Prometheus.
+The Gym Guide's ratio logic is adapted from [GymIQ](https://github.com/CLASIX/GymIQ---Torn-Ratio-Helper) by ClasixTV (MIT License). The Christmas Town Helper is adapted from "Christmas Town Helper +" by Hardy [2131687] and zstorm [2268511] (MIT License). Foreign stock data in the Travel Helper comes from the community services YATA and Prometheus.
