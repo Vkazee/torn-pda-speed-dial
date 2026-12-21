@@ -14,6 +14,22 @@ FORMAT RULES (for people and for AI assistants). Every new entry MUST look like 
 
 The release version is the first line of `core.js`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.19.0
+
+### Changed
+- **Christmas Town Helper: new D-pad instead of the joystick.** Four arrow buttons like in Guardian Tales. Hold one to walk, slide your finger to another one to change direction.
+  - It sits in the middle of the screen, right above the dialog text, so it no longer covers it. It follows the text when the page scrolls.
+  - Transparency: gear in the CT Helper box > D-pad > Transparency (20% to 100%).
+- **Christmas Town Helper: new look.** The box, the Chest Decoder, the options and the mini game boxes now use the Speed Dial colours and buttons, in dark mode and light mode alike.
+- **Chest Decoder: smarter advice.** The chest only gives 3 guesses, so the advice now counts the guesses you have left.
+  - Last guess: it always suggests a code that can still be right, and shows your real chance.
+  - Two guesses left: it picks the guess that tells the most codes apart, so the last guess has the best chance.
+  - The header shows how many codes are possible and how many guesses are left. `PROBE` means a test guess that cannot win by itself, `TRY` means a possible code.
+
+### Fixed
+- **Christmas Town Helper: sliding left no longer moves the page.** Sliding on the D-pad (or dragging the Chest Decoder bar) used to pull Torn's sidebar along. Both now sit inside Speed Dial, which Torn's swipe handlers cannot see.
+- **Chest Decoder: wrong "next code".** On the last guess it suggested a scan of new digits that could never open the chest.
+
 ## 0.18.0
 
 ### Added

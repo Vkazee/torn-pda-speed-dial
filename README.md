@@ -19,7 +19,7 @@ Tools only run while their window is open: no background timers, no polling, no 
 |---|---|
 | **Gym Guide** | Highlights the gym to train next and shows progress |
 | **High-Low / Blackjack / Poker Helper** | Read-only odds panels on the casino pages |
-| **Christmas Town Helper** | Highlights items and chests on the map, mini game helpers, Chest Decoder, bigger map and joystick |
+| **Christmas Town Helper** | Highlights items and chests on the map, mini game helpers, Chest Decoder, bigger map and D-pad |
 
 All of it is explained in [docs/using.md](docs/using.md).
 

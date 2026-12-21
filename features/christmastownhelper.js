@@ -1,9 +1,9 @@
 // Speed Dial feature: Christmas Town Helper v0.1.0
 // Christmas Town (christmas_town.php): highlights items, chests, keys and NPCs on the map, lists what is near you, helps with the mini games,
-// and adds a Chest Decoder, a bigger map and an on-screen joystick.
+// and adds a Chest Decoder, a bigger map and an on-screen D-pad.
 // Adapted from "Christmas Town Helper +" v3.1.5 by Hardy [2131687] and zstorm [2268511] (MIT License). Credits: Settings > About > Info.
 // It only READS what the page already receives and shows hints. It never opens, buys or sends anything for you:
-// the joystick only sends the arrow keys you steer with, and the Garland helper only marks tiles (you click them yourself).
+// the D-pad only sends the arrow keys you steer with, and the Garland helper only marks tiles (you click them yourself).
 // Switch it on or off in Settings > Features. Its own options: the gear in the CT Helper box on the page.
 //   - Reads the page's own answers (q=initMap, move, miniGameAction, openChest) through a thin wrapper around window.fetch.
 //     The wrapper is taken off again when the feature stops. The map is read from the first step you take after Speed Dial started.
@@ -70,42 +70,84 @@
   const OPP = { l: 'r', r: 'l', t: 'b', b: 't' };
   const cw = s => SIDES[(SIDES.indexOf(s) + 1) % 4];   // one click turns a tile 90 degrees clockwise
 
-  // ---------- chest decoder logic (3 different digits 1-9; R = digit not in the code, O = in the code, wrong place, G = right place) ----------
-  function allCodes() {
-    const out = [];
-    for (let i = 1; i <= 9; i++) for (let j = 1; j <= 9; j++) for (let k = 1; k <= 9; k++) if (i !== j && j !== k && i !== k) out.push([i, j, k]);
-    return out;
-  }
+  // ---------- chest decoder logic ----------
+  // 3 different digits 1-9. After a guess every slot is R (digit not in the code), O (in the code, wrong place) or G (right place).
+  // The chest gives 3 guesses in all, so the advice depends on how many are left: with 1 left it must be a possible code,
+  // with 2 left it takes the guess that tells the most codes apart (every answer can then be settled by the last guess),
+  // and with more left small sets are searched through to the end.
+  const TOTAL = 3;
+  const CODES = [];
+  for (let i = 1; i <= 9; i++) for (let j = 1; j <= 9; j++) for (let k = 1; k <= 9; k++) if (i !== j && j !== k && i !== k) CODES.push([i, j, k]);
+  const NC = CODES.length;
+  const FBC = { red: 0, orange: 1, green: 2 };
+  let FBT = null;   // FBT[guess * NC + secret] = the answer as one number 0..26 (3 slots, base 3); built once
+  const table = () => {
+    if (FBT) return FBT;
+    FBT = new Uint8Array(NC * NC);
+    for (let g = 0; g < NC; g++) for (let t = 0; t < NC; t++) {
+      let v = 0;
+      for (let i = 0; i < 3; i++) v = v * 3 + (CODES[g][i] === CODES[t][i] ? 2 : CODES[t].indexOf(CODES[g][i]) >= 0 ? 1 : 0);
+      FBT[g * NC + t] = v;
+    }
+    return FBT;
+  };
+  const allCodes = () => CODES.map((c, i) => i);   // a possible code is its index in CODES
   function filterCodes(list, guess, fb) {
-    return list.filter(p => {
-      for (let i = 0; i < 3; i++) {
-        if (fb[i] === 'green' && p[i] !== guess[i]) return false;
-        if (fb[i] === 'orange' && (p[i] === guess[i] || p.indexOf(guess[i]) < 0)) return false;
-        if (fb[i] === 'red' && p.indexOf(guess[i]) >= 0) return false;
-      }
-      return true;
-    });
+    const g = CODES.findIndex(c => c[0] === guess[0] && c[1] === guess[1] && c[2] === guess[2]);
+    if (g < 0) return [];
+    const want = fb.reduce((v, f) => v * 3 + FBC[f], 0), T = table();
+    return list.filter(t => T[g * NC + t] === want);
   }
-  function suggest(poss, guessed, turn) {
-    if (!poss.length) return { text: 'NO MATCH - RESET', glow: false };
-    if (poss.length === 1) return { text: 'MUST BE: ' + poss[0].join(' '), glow: true };
-    const locked = [null, null, null], known = new Set();
-    for (let i = 0; i < 3; i++) {
-      const f = poss[0][i];
-      if (poss.every(p => p[i] === f)) { locked[i] = f; known.add(f); }
-    }
-    if (turn === 3) {   // hunt the digits that were not tried yet
-      const c = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(n => !known.has(n));
-      c.sort((a, b) => (guessed.has(a) ? 1 : 0) - (guessed.has(b) ? 1 : 0));
-      if (c.length >= 3) return { text: 'SCAN: ' + c.slice(0, 3).join(' '), glow: false };
-    }
-    let best = poss[0], max = -1;
-    poss.forEach(p => {
-      let s = 0;
-      p.forEach((d, i) => { if (locked[i] === d) s += 100; if (!guessed.has(d)) s += 50; });
-      if (s > max) { max = s; best = p; }
+  function splitBy(S, g) {   // how one guess splits the possible codes: n answers, sq = sum of squared group sizes, cand = the guess itself is possible
+    const T = table(), cnt = new Uint16Array(27);
+    let cand = 0;
+    for (let i = 0; i < S.length; i++) { cnt[T[g * NC + S[i]]]++; if (S[i] === g) cand = 1; }
+    let n = 0, sq = 0;
+    for (let b = 0; b < 27; b++) if (cnt[b]) { n++; sq += cnt[b] * cnt[b]; }
+    return { g, n, sq, cand };
+  }
+  // better = more different answers, then smaller groups, then a guess that can win right now
+  const better = (a, b) => !b || (a.n !== b.n ? a.n > b.n : a.sq !== b.sq ? a.sq < b.sq : a.cand > b.cand);
+  const ranked = S => { const out = []; for (let g = 0; g < NC; g++) out.push(splitBy(S, g)); return out; };
+  const memo = new Map();
+  function solveSmall(S, left) {   // small set, 3+ guesses left: how many codes can still be settled, and at what cost
+    if (S.length === 1 || left <= 1) return { won: 1, cost: 1, g: S[0] };
+    const key = left + ':' + S.join(',');
+    if (memo.has(key)) return memo.get(key);
+    const T = table(), pool = new Set(S);
+    ranked(S).sort((a, b) => (better(a, b) ? -1 : 1)).slice(0, 24).forEach(r => pool.add(r.g));
+    let best = null;
+    pool.forEach(g => {
+      const groups = {};
+      S.forEach(t => { (groups[T[g * NC + t]] = groups[T[g * NC + t]] || []).push(t); });
+      let won = 0, cost = 0;
+      Object.keys(groups).forEach(k => {
+        const B = groups[k];
+        if (+k === 26) { won++; cost++; return; }   // green, green, green: that was the code
+        const r = solveSmall(B, left - 1);
+        won += r.won;
+        cost += r.won + r.cost;
+      });
+      const cand = S.indexOf(g) >= 0 ? 1 : 0;
+      if (!best || won > best.won || (won === best.won && (cost < best.cost || (cost === best.cost && cand > best.cand)))) best = { won, cost, g, cand };
     });
-    return { text: 'TRY: ' + best.join(' '), glow: false };
+    memo.set(key, best);
+    return best;
+  }
+  function pickGuess(S, left) {
+    if (S.length <= 2 || left <= 1) return S[0];
+    if (S.length <= 14 && left >= 3) return solveSmall(S, left).g;
+    let best = null;
+    ranked(S).forEach(r => { if (better(r, best)) best = r; });
+    return best.g;
+  }
+  function suggest(poss, left) {
+    if (!poss.length) return { text: 'NO MATCH - RESET', glow: false };
+    if (poss.length === 1) return { text: 'MUST BE: ' + CODES[poss[0]].join(' '), glow: true };
+    const g = pickGuess(poss, left), can = poss.indexOf(g) >= 0;
+    let t = (can ? 'TRY: ' : 'PROBE: ') + CODES[g].join(' ');
+    if (left <= 1) t += '  (' + Math.max(1, Math.round(100 / poss.length)) + '%)';   // the last guess: this is the real chance
+    return { text: t, glow: false };
   }
 
   // ---------- hangman logic ----------
@@ -204,104 +246,98 @@
   // ---------- page styles (static) ----------
   const CSS = `
 .ct-user-wrap .user-map:before{display:none}
-.sdct-box{background:#f2f2f2;border:1px solid #ccc;border-radius:10px;max-height:250px}
-.sdct-head{border:1px solid var(--ct-hud-title-border-color);padding:5px;color:var(--ct-title-font-color);text-shadow:0 1px 0 hsla(0,0%,100%,.45);font-size:15px;letter-spacing:1px;font-weight:400;line-height:1.6;background:var(--ct-title-bg);border-radius:10px 10px 0 0}
-.sdct-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 10px}
-.sdct-btns{display:flex;align-items:center;justify-content:flex-end;gap:8px;overflow-x:auto;scrollbar-width:none}
-.sdct-btns::-webkit-scrollbar{display:none}
-.sdct-btn{display:flex;align-items:center;justify-content:center;flex:0 0 auto;background:none;border:0;padding:0;margin:0;font-size:1.2em;line-height:1;cursor:pointer;opacity:.55}
-.sdct-btn.on{opacity:1}
-.sdct-btn:hover{transform:scale(1.1)}
-.sdct-near{display:flex;gap:10px;padding:10px;font-size:1.2em}
-.sdct-col{flex:1;min-width:0;background:#f9f9f9;border:1px solid #ddd;border-radius:8px;padding:5px}
-.sdct-col .t{text-align:center;font-weight:700;font-size:.8em;color:#555}
-.sdct-col .c{padding:6px 8px;text-align:left;font-size:.9em;line-height:1.3;overflow-y:auto;max-height:80px}
-.sdct-col .c p{margin:0;padding:1px 0;color:#fe2f2f;animation:sdct-blink 1.5s infinite ease-in-out}
-@keyframes sdct-blink{50%{color:#ffea00;text-shadow:0 0 8px #f1ffb0,0 0 12px #fbff7f}}
-.sdct-game{margin-bottom:5px}
-.sdct-gh{padding:6px;font-size:1.2em;font-weight:700;text-align:center;color:#121212;border-radius:10px 10px 0 0;background:#e4e4e4}
-.sdct-gc{background:#f2f2f2;border:1px solid #ccc;border-radius:0 0 10px 10px;max-height:150px;overflow-y:auto;padding:10px;color:#121212}
-.sdct-gc h4{margin:6px 0;font-size:15px;text-align:center}
-.sdct-gc .sol{font-weight:700;color:green}
-.sdct-gc .err{font-weight:700;color:red}
-.sdct-gc .dim{color:#555}
-.sdct-gc .ans{padding:5px 8px;margin:4px;border:0;border-radius:5px;background:#4a9f33;color:#fff;font-size:14px}
-body.dark-mode .sdct-box{background:#333;border-color:#444;color:#ddd}
-body.dark-mode .sdct-col{background:#2c2c2c;border-color:#555;color:#ddd}
-body.dark-mode .sdct-col .t{color:#bbb}
-body.dark-mode .sdct-gh{background:#2a2a2a;color:#f0f0f0}
-body.dark-mode .sdct-gc{background:#333;border-color:#444;color:#ddd}
-body.dark-mode .sdct-gc .sol{color:#6fff6f}
-body.dark-mode .sdct-gc .err{color:#f79696}
-body.dark-mode .sdct-gc .dim{color:#bbb}
+.sdct-box,.sdct-game,.sdct-modal,#sdct-chest,.sdct-dpad{--sd-bg:#1c1c1c;--sd-bg2:#242424;--sd-hov:#2e2e2e;--sd-line:#333;--sd-line2:#3a3a3a;--sd-text:#e6e6e6;--sd-text2:#d0d0d0;--sd-dim:#8a8a8a;--sd-red:#e5534b;--sd-redt:#f1807a;--sd-blue:#4a8fd9;--sd-bluet:#6fa8e8;--sd-yel:#d9a441;--sd-green:#85b200;font-family:-apple-system,Roboto,sans-serif;box-sizing:border-box}
+.sdct-box *,.sdct-game *,.sdct-modal *,#sdct-chest *,.sdct-dpad *{box-sizing:border-box}
+.sdct-box{margin:6px 0;background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:12px;color:var(--sd-text);overflow:hidden}
+.sdct-head{display:flex;align-items:center;height:36px;padding:0 8px 0 12px;background:var(--sd-bg2);border-bottom:1px solid var(--sd-line)}
+.sdct-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:0}
+.sdct-bar>span{font-size:12px;color:var(--sd-text2);letter-spacing:.3px}
+.sdct-btns{display:flex;align-items:center;gap:4px}
+.sdct-btn{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:28px;margin:0;padding:0;font-size:14px;line-height:1;color:var(--sd-text);background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:8px;opacity:.55}
+.sdct-btn.on{opacity:1;border-color:var(--sd-green);background:#25360f}
+.sdct-near{display:flex;gap:8px;padding:8px}
+.sdct-col{flex:1;min-width:0;background:var(--sd-bg2);border:1px solid var(--sd-line);border-radius:8px;padding:6px 8px}
+.sdct-col .t{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--sd-dim)}
+.sdct-col .c{min-height:18px;max-height:80px;overflow-y:auto;padding-top:2px;font-size:12px;line-height:1.35;text-align:left}
+.sdct-col .c p{margin:0;padding:1px 0;color:var(--sd-redt);animation:sdct-blink 1.5s infinite ease-in-out}
+@keyframes sdct-blink{50%{color:var(--sd-yel)}}
+.sdct-game{margin:6px 0;background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:12px;color:var(--sd-text);overflow:hidden}
+.sdct-gh{padding:0 12px;height:34px;line-height:34px;font-size:12px;letter-spacing:.3px;text-align:left;color:var(--sd-text2);background:var(--sd-bg2);border-bottom:1px solid var(--sd-line)}
+.sdct-gc{max-height:150px;overflow-y:auto;padding:8px 10px;color:var(--sd-text);font-size:13px}
+.sdct-gc h4{margin:6px 0;font-size:13px;text-align:center;color:var(--sd-text2)}
+.sdct-gc .sol{font-weight:700;color:#c6e66a}
+.sdct-gc .err{font-weight:700;color:var(--sd-redt)}
+.sdct-gc .dim{color:var(--sd-dim)}
+.sdct-gc .ans{height:32px;padding:0 10px;margin:3px;border:1px solid var(--sd-green);border-radius:8px;background:#25360f;color:#c6e66a;font-size:13px}
 [data-sdgl="1"],[data-sdgl="2"],[data-sdgl="3"]{background-color:yellow!important}
-@media (max-width:600px){.sdct-col .c{font-size:.7em;line-height:1.1}}
 
-.sdct-modal{position:fixed;z-index:10211;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.4)}
-.sdct-card{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40%;max-width:96%;max-height:86%;display:flex;flex-direction:column;background:#f2f2f2;color:#222;border-radius:.5rem;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,.2)}
-.sdct-mh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#000;color:#fff;padding:8px 10px}
-.sdct-mb{padding:10px;overflow:auto}
+.sdct-modal{position:fixed;z-index:2147483000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.55)}
+.sdct-card{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,94%);max-height:86%;display:flex;flex-direction:column;background:var(--sd-bg);color:var(--sd-text);border:1px solid var(--sd-line2);border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.sdct-mh{display:flex;justify-content:space-between;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;background:var(--sd-bg2);border-bottom:1px solid var(--sd-line);font-size:12px;color:var(--sd-text2)}
+.sdct-mb{padding:10px;overflow:auto;overscroll-behavior:contain;font-size:13px}
 .sdct-mb p{margin:6px 0}
-.sdct-mb h4{margin:12px 0 6px;font-size:1.1em;text-align:center;color:#1a5fb4}
-.sdct-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.sdct-row label{flex:1;font-weight:700}
-.sdct-row input[type=checkbox]{transform:scale(1.2)}
-.sdct-mb button,.sdct-mh button{padding:8px 14px;margin:4px 4px 0 0;border:0;border-radius:5px;font-size:14px;cursor:pointer}
-.sdct-mh button{background:#d76767;color:#fff;padding:5px 10px;margin:0;font-weight:700}
-.sdct-primary{background:#40d546;color:#000;font-weight:700}
-.sdct-blue{background:#3a8fe2;color:#fff}
-.sdct-red{background:#dc3545;color:#fff}
-.sdct-grey{background:#6c757d;color:#fff}
-.sdct-bonus{text-align:center;font-weight:700;color:#1e8449;margin-bottom:6px}
-.sdct-msg{color:#1e8449;font-weight:700;text-align:center}
-.sdct-err{color:#c0392b;font-weight:700}
-.sdct-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
-.sdct-table th,.sdct-table td{padding:6px 8px;border:1px solid #ddd}
-.sdct-table th{background:#007bff;color:#fff;text-transform:uppercase;font-size:11px}
-.sdct-table tr:nth-child(even){background:#f2f2f2}
-.sdct-table img{height:34px;display:block;margin:0 auto}
-.sdct-sum{margin-top:8px;font-size:14px}
-body.dark-mode .sdct-card{background:#333;color:#eee}
-body.dark-mode .sdct-mh{background:#191919}
-body.dark-mode .sdct-mb h4{color:#4ba3ff}
-body.dark-mode .sdct-bonus,body.dark-mode .sdct-msg{color:#4ade80}
-body.dark-mode .sdct-table th,body.dark-mode .sdct-table td{border-color:#555}
-body.dark-mode .sdct-table th{background:#0056b3}
-body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
-@media (max-width:600px){.sdct-card{width:92%}}
+.sdct-mb h4{margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--sd-line);font-size:11px;letter-spacing:.6px;text-transform:uppercase;text-align:left;color:var(--sd-dim)}
+.sdct-row{display:flex;align-items:center;gap:8px;min-height:34px}
+.sdct-row label{flex:1;font-size:13px;color:var(--sd-text2)}
+.sdct-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--sd-green)}
+.sdct-row input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--sd-line2);border-radius:6px;background:none}
+.sdct-row input[type=range]{flex:1.4;min-width:0;accent-color:var(--sd-green)}
+.sdct-row .v{width:38px;text-align:right;font-size:12px;color:var(--sd-dim)}
+.sdct-mb button,.sdct-mh button{height:34px;padding:0 14px;margin:6px 6px 0 0;font-size:13px;color:var(--sd-text);background:var(--sd-bg2);border:1px solid var(--sd-line2);border-radius:8px}
+.sdct-mb button:active,.sdct-mh button:active{background:var(--sd-hov)}
+.sdct-mh button{margin:0;height:28px;padding:0 12px;border-color:var(--sd-red);color:var(--sd-redt)}
+.sdct-mb .sdct-primary{border-color:var(--sd-green);background:#25360f;color:#c6e66a}
+.sdct-mb .sdct-blue{border-color:var(--sd-blue);color:var(--sd-bluet)}
+.sdct-mb .sdct-red{border-color:var(--sd-red);color:var(--sd-redt)}
+.sdct-bonus{margin-bottom:4px;text-align:center;font-size:12px;color:#c6e66a}
+.sdct-msg{margin-top:8px;text-align:center;font-size:13px;color:#c6e66a}
+.sdct-err{font-weight:700;color:var(--sd-redt)}
+.sdct-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+.sdct-table th,.sdct-table td{padding:6px 8px;border:1px solid var(--sd-line)}
+.sdct-table th{background:var(--sd-bg2);color:var(--sd-dim);font-size:10px;letter-spacing:.5px;text-transform:uppercase}
+.sdct-table tr:nth-child(even) td{background:var(--sd-bg2)}
+.sdct-table img{height:30px;display:block;margin:0 auto}
+.sdct-sum{margin-top:8px;font-size:12px;color:var(--sd-text2)}
 
-#sdct-chest{position:fixed;top:50px;right:20px;width:var(--sdct-cw,260px);z-index:999999;background:rgba(23,32,42,.9);color:#d5d8dc;padding:0 12px 12px;border-radius:6px;border:2px solid #2e4053;box-shadow:0 10px 30px rgba(0,0,0,.8);font-family:'Segoe UI',sans-serif;user-select:none;-webkit-user-select:none}
-#sdct-chest .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding:5px 0;cursor:move;touch-action:none}
-#sdct-chest .cnt{font-weight:700;color:#5dade2;font-size:12px}
-#sdct-chest .hb{display:flex;gap:5px}
-#sdct-chest .hb span{display:flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;cursor:pointer;font-size:12px;color:#fff}
-#sdct-chest .sug{padding:6px;margin:6px 0 10px;text-align:center;font-weight:700;color:#53d187;font-size:14px;border-radius:5px;background:rgba(0,0,0,.3);border-top:1px solid #2e4053;box-shadow:0 0 15px rgba(46,204,113,.6);cursor:pointer}
-#sdct-chest .sug.glow{animation:sdct-glow 2s infinite}
-@keyframes sdct-glow{0%,100%{box-shadow:0 0 5px rgba(46,204,113,.2)}50%{box-shadow:0 0 15px rgba(46,204,113,.9)}}
-#sdct-chest .lock{position:relative;display:flex;justify-content:center;gap:6px;padding:15px 5px;margin-bottom:10px;border-radius:5px;background:rgba(0,0,0,.25);cursor:text}
+#sdct-chest{position:fixed;top:50px;right:12px;width:var(--sdct-cw,250px);z-index:2147483000;padding:0 0 10px;background:var(--sd-bg);color:var(--sd-text);border:1px solid var(--sd-line2);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none}
+#sdct-chest>*:not(.hd){margin-left:10px;margin-right:10px}
+#sdct-chest .hd{display:flex;justify-content:space-between;align-items:center;height:34px;margin-bottom:8px;padding:0 6px 0 10px;background:var(--sd-bg2);border-bottom:1px solid var(--sd-line);border-radius:12px 12px 0 0;cursor:grab;touch-action:none}
+#sdct-chest .cnt{font-size:12px;color:var(--sd-text2);pointer-events:none}
+#sdct-chest .hb{display:flex;gap:4px}
+#sdct-chest .hb span{display:flex;align-items:center;justify-content:center;width:30px;height:26px;border:1px solid var(--sd-line2);border-radius:8px;font-size:12px;color:var(--sd-text2);cursor:pointer}
+#sdct-chest .hb .mn{border-color:var(--sd-blue);color:var(--sd-bluet)}
+#sdct-chest .hb .cl{border-color:var(--sd-red);color:var(--sd-redt)}
+#sdct-chest .sug{padding:8px 6px;margin-bottom:8px;text-align:center;font-weight:700;font-size:14px;color:#c6e66a;background:var(--sd-bg2);border:1px solid var(--sd-line2);border-radius:8px;cursor:pointer}
+#sdct-chest .sug.glow{border-color:var(--sd-green);animation:sdct-glow 2s infinite}
+@keyframes sdct-glow{0%,100%{box-shadow:0 0 4px rgba(133,178,0,.2)}50%{box-shadow:0 0 12px rgba(133,178,0,.8)}}
+#sdct-chest .lock{position:relative;display:flex;justify-content:center;gap:6px;padding:10px 4px;margin-bottom:8px;border-radius:8px;background:var(--sd-bg2);border:1px solid var(--sd-line);cursor:text}
 #sdct-chest .inp{position:absolute;top:0;left:0;opacity:0;width:100%;height:100%}
-#sdct-chest .dg{width:35px;height:40px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;border:1px solid #34495e;border-radius:5px;background:rgba(20,30,40,.5);text-shadow:1px 1px 2px rgba(0,0,0,.8)}
-#sdct-chest .fbs{display:flex;gap:8px;margin-bottom:10px}
-#sdct-chest .fb{flex:1;height:35px;border:0;border-radius:5px;color:#fff;font-weight:700;text-shadow:1px 1px 2px rgba(0,0,0,.8)}
-#sdct-chest .act{display:flex;gap:8px}
-#sdct-chest .act button{height:35px;border-radius:5px;font-weight:700}
-#sdct-chest .rst{width:30%;background:transparent;border:1px solid #c0392b;color:#c0392b;font-size:11px}
-#sdct-chest .chk{width:70%;background:#2980b9;color:#fff;border:0;font-size:12px}
-#sdct-chest .log{max-height:160px;overflow-y:auto;margin-top:10px;padding-top:5px;border-top:1px solid #2e4053;color:#85929e}
-#sdct-chest .lr{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:0 4px}
-#sdct-chest .lr b{width:48px;font-size:13px}
+#sdct-chest .dg{width:38px;height:42px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--sd-text);border:1px solid var(--sd-line2);border-radius:8px;background:var(--sd-bg)}
+#sdct-chest .fbs{display:flex;gap:6px;margin-bottom:8px}
+#sdct-chest .fb{flex:1;height:36px;border:0;border-radius:8px;color:#fff;font-weight:700;font-size:14px}
+#sdct-chest .act{display:flex;gap:6px}
+#sdct-chest .act button{height:36px;border-radius:8px;font-weight:700;font-size:13px}
+#sdct-chest .rst{width:32%;background:transparent;border:1px solid var(--sd-red);color:var(--sd-redt)}
+#sdct-chest .chk{width:68%;background:#1d3a5c;border:1px solid var(--sd-blue);color:var(--sd-bluet)}
+#sdct-chest .log{max-height:130px;overflow-y:auto;margin-top:8px;padding-top:4px;border-top:1px solid var(--sd-line);color:var(--sd-dim)}
+#sdct-chest .lr{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:0 2px}
+#sdct-chest .lr b{width:52px;font-size:12px;font-weight:400}
 #sdct-chest .lr div{display:flex;gap:4px}
-#sdct-chest .lr i{width:26px;height:26px;line-height:26px;text-align:center;border-radius:3px;color:#fff;font-style:normal;font-weight:700;font-size:15px;text-shadow:1px 1px 1px rgba(0,0,0,.7)}
-#sdct-chest.min{width:200px}
+#sdct-chest .lr i{width:28px;height:26px;line-height:26px;text-align:center;border-radius:6px;color:#fff;font-style:normal;font-weight:700;font-size:14px}
+#sdct-chest.min{width:190px}
 #sdct-chest.min .log{display:none}
-@media (max-width:784px){#sdct-chest{--sdct-cw:200px;right:10px;top:10px}#sdct-chest.min{width:170px}}
+@media (max-width:784px){#sdct-chest{--sdct-cw:230px}#sdct-chest.min{width:170px}}
 
-.sdct-joy{position:fixed;bottom:40px;left:30px;width:120px;height:120px;z-index:9999999;display:none;justify-content:center;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.sdct-joy .base{width:110px;height:110px;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.3);border-radius:50%;position:relative;backdrop-filter:blur(4px)}
-.sdct-joy .ind{position:absolute;width:15px;height:15px;background:#fff;border-radius:50%;opacity:.1;transition:all .2s ease;filter:blur(4px)}
-.sdct-joy .up{top:10px;left:47px}.sdct-joy .down{bottom:10px;left:47px}.sdct-joy .left{left:10px;top:47px}.sdct-joy .right{right:10px;top:47px}
-.sdct-joy .ind.act{opacity:.9;box-shadow:0 0 10px #0f0;background:#0f0}
-.sdct-joy .stick{width:45px;height:45px;background:radial-gradient(circle,#fff 0%,#ccc 100%);border-radius:50%;position:absolute;top:32px;left:32px;box-shadow:0 4px 15px rgba(0,0,0,.6);pointer-events:none;z-index:10}
+.sdct-dpad{position:fixed;left:50%;top:60%;z-index:1999;display:none;transform:translateX(-50%);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sdct-dpad .pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px);gap:3px;padding:6px;border-radius:16px;background:rgba(28,28,28,.6);border:1px solid var(--sd-line2);opacity:var(--sdct-op,.75);touch-action:none}
+.sdct-dpad .k{display:flex;align-items:center;justify-content:center;pointer-events:none;background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:10px}
+.sdct-dpad .k.u{grid-column:2;grid-row:1}.sdct-dpad .k.l{grid-column:1;grid-row:2}.sdct-dpad .k.r{grid-column:3;grid-row:2}.sdct-dpad .k.d{grid-column:2;grid-row:3}
+.sdct-dpad .k.c{grid-column:2;grid-row:2;background:transparent;border-color:transparent}
+.sdct-dpad .k.c b{width:8px;height:8px;border-radius:50%;background:var(--sd-line2)}
+.sdct-dpad .k i{width:16px;height:16px;background:var(--sd-text2);clip-path:polygon(50% 12%,96% 88%,4% 88%)}
+.sdct-dpad .k.l i{transform:rotate(-90deg)}.sdct-dpad .k.r i{transform:rotate(90deg)}.sdct-dpad .k.d i{transform:rotate(180deg)}
+.sdct-dpad .k.act{border-color:var(--sd-green);background:#25360f}
+.sdct-dpad .k.act i{background:#c6e66a}
 
 .sdct-ex #ct-wrap{display:flex!important;flex-direction:column!important}
 .sdct-ex.sdct-fog .sdct-fogp{z-index:99;position:absolute;background:url(/images/v2/christmas_town/snow.jpg) 0 0 repeat;pointer-events:none;border:1px solid rgba(167,190,201,.3)}
@@ -337,10 +373,10 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
         if (o.color) { const c = p.col && p.col[o.id]; col[o.id] = /^#[0-9a-f]{6}$/i.test(c) ? c : o.color; }   // goes into CSS: only a plain hex colour passes
       });
       const u = p.ui || {};
-      return { chk, col, ui: { ex: u.ex === true, fog: u.fog === true, joy: u.joy === true, chest: false } };
+      return { chk, col, ui: { ex: u.ex === true, fog: u.fog === true, joy: u.joy === true, chest: false, op: Math.min(1, Math.max(0.2, +u.op || 0.75)) } };
     };
     const prefs = loadPrefs();
-    const savePrefs = () => SD.write(PK, { chk: prefs.chk, col: prefs.col, ui: { ex: prefs.ui.ex, fog: prefs.ui.fog, joy: prefs.ui.joy } });
+    const savePrefs = () => SD.write(PK, { chk: prefs.chk, col: prefs.col, ui: { ex: prefs.ui.ex, fog: prefs.ui.fog, joy: prefs.ui.joy, op: prefs.ui.op } });
     const found = { items: {} };
     const raw = (SD.read(FK, { items: {} }) || {}).items || {};
     Object.keys(raw).forEach(k => { if (/^\d+$/.test(k) && num(raw[k]) > 0) found.items[k] = num(raw[k]); });
@@ -407,7 +443,7 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
     box.innerHTML = '<div class="sdct-head"><div class="sdct-bar"><span>CT Helper</span><div class="sdct-btns"></div></div></div>' +
       '<div class="sdct-near"><div class="sdct-col"><div class="t">Items</div><div class="c" data-n="i"></div></div><div class="sdct-col"><div class="t">Chests</div><div class="c" data-n="c"></div></div></div>';
     const barBtns = box.querySelector('.sdct-btns');
-    [['joy', '🎮', 'Joystick'], ['chest', '🗃️', 'Chest Decoder'], ['ex', '🏞️', 'Bigger map'], ['fog', '📦', 'Fog or box'], ['table', '📋', 'Items found'], ['prefs', '⚙️', 'CT Helper options']].forEach(b => {
+    [['joy', '🎮', 'D-pad'], ['chest', '🗃️', 'Chest Decoder'], ['ex', '🏞️', 'Bigger map'], ['fog', '📦', 'Fog or box'], ['table', '📋', 'Items found'], ['prefs', '⚙️', 'CT Helper options']].forEach(b => {
       const x = el('button', 'sdct-btn', b[1]);
       x.type = 'button';
       x.title = b[2];
@@ -421,66 +457,104 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
       list.forEach(e => host.appendChild(el('p', '', e[0] + ' at ' + e[1] + ', ' + e[2])));
     };
 
-    // ----- joystick (sends the arrow keys the game already listens to) -----
-    const joy = el('div', 'sdct-joy');
-    joy.innerHTML = '<div class="base"><div class="ind up"></div><div class="ind down"></div><div class="ind left"></div><div class="ind right"></div><div class="stick"></div></div>';
-    (function joystick() {
-      const base = joy.querySelector('.base'), stick = joy.querySelector('.stick');
-      const ind = { ArrowUp: joy.querySelector('.up'), ArrowDown: joy.querySelector('.down'), ArrowLeft: joy.querySelector('.left'), ArrowRight: joy.querySelector('.right') };
+    // ----- D-pad (sends the arrow keys the game already listens to) -----
+    // It sits inside Speed Dial's own root (#sdial): the touch guard in the loader keeps Torn's swipe handlers (the sidebar that follows your finger)
+    // away from every gesture that starts there, so sliding left no longer drags the page. Hold a button to walk, slide to change direction.
+    const host = () => document.getElementById('sdial') || document.body;
+    const dpad = el('div', 'sdct-dpad');
+    dpad.innerHTML = '<div class="pad"><div class="k u"><i></i></div><div class="k l"><i></i></div><div class="k c"><b></b></div><div class="k r"><i></i></div><div class="k d"><i></i></div></div>';
+    (function dpadInit() {
+      const pad = dpad.querySelector('.pad');
       const CODE = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
-      let active = new Set();
-      const key = (k, type) => {
+      const CLS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
+      let cur = null, tid = null, mouse = false;
+      const send = (k, type) => {
         document.dispatchEvent(new KeyboardEvent(type, { key: k, code: k, keyCode: CODE[k], which: CODE[k], bubbles: true }));
-        ind[k].classList.toggle('act', type === 'keydown');
+        dpad.querySelector('.k.' + CLS[k]).classList.toggle('act', type === 'keydown');
       };
-      const move = e => {
-        if (e.cancelable) e.preventDefault();
-        const r = base.getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
-        const dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
-        const dist = Math.min(Math.sqrt(dx * dx + dy * dy), 40), ang = Math.atan2(dy, dx);
-        stick.style.transform = 'translate(' + (dist * Math.cos(ang)) + 'px,' + (dist * Math.sin(ang)) + 'px)';
-        const now = new Set();
-        if (dist > 15) {
-          const deg = ang * (180 / Math.PI);
-          if (deg > -157.5 && deg < -22.5) now.add('ArrowUp');
-          if (deg > 22.5 && deg < 157.5) now.add('ArrowDown');
-          if (Math.abs(deg) > 112.5) now.add('ArrowLeft');
-          if (Math.abs(deg) < 67.5) now.add('ArrowRight');
-        }
-        active.forEach(k => { if (!now.has(k)) key(k, 'keyup'); });
-        now.forEach(k => { if (!active.has(k)) key(k, 'keydown'); });
-        active = now;
+      const set = d => {
+        if (d === cur) return;
+        if (cur) send(cur, 'keyup');
+        cur = d;
+        if (cur) send(cur, 'keydown');
       };
-      const end = () => {
-        active.forEach(k => key(k, 'keyup'));
-        active.clear();
-        stick.style.transform = 'translate(0,0)';
-        window.removeEventListener('mousemove', move);
-        window.removeEventListener('mouseup', end);
-        window.removeEventListener('touchmove', move);
-        window.removeEventListener('touchend', end);
+      const dirAt = (x, y) => {   // the side the finger is on, seen from the middle of the pad (so it still works a little outside it)
+        const r = pad.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+        if (Math.sqrt(dx * dx + dy * dy) < 16) return null;
+        return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : (dy < 0 ? 'ArrowUp' : 'ArrowDown');
       };
-      dragCleanup = end;   // stop() lets go of the keys even in the middle of a drag
-      base.addEventListener('mousedown', () => { window.addEventListener('mousemove', move); window.addEventListener('mouseup', end); });
-      base.addEventListener('touchstart', e => {
-        if (e.cancelable) e.preventDefault();
-        window.addEventListener('touchmove', move, { passive: false });
-        window.addEventListener('touchend', end);
+      const mine = e => { for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === tid) return e.changedTouches[i]; return null; };
+      const own = e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+      pad.addEventListener('touchstart', e => {
+        own(e);
+        if (tid !== null) return;
+        const t = e.changedTouches[0];
+        tid = t.identifier;
+        set(dirAt(t.clientX, t.clientY));
       }, { passive: false });
-      base.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+      pad.addEventListener('touchmove', e => {
+        own(e);
+        const t = mine(e);
+        if (t) set(dirAt(t.clientX, t.clientY));
+      }, { passive: false });
+      const lift = e => { own(e); if (mine(e)) { tid = null; set(null); } };
+      pad.addEventListener('touchend', lift, { passive: false });
+      pad.addEventListener('touchcancel', lift, { passive: false });
+      const mm = e => { if (mouse) set(dirAt(e.clientX, e.clientY)); };
+      const mu = () => { mouse = false; set(null); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
+      pad.addEventListener('mousedown', e => { mouse = true; set(dirAt(e.clientX, e.clientY)); window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
+      pad.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
+      dragCleanup = () => { tid = null; mu(); };   // stop() lets go of the keys even in the middle of a drag
     })();
+
+    // the pad sits in the middle of the screen, right above the dialog text of the status area, so it never covers it
+    function statusBox() {
+      const st = document.querySelector('.status-title');
+      return st ? (st.closest('[class*="status-area"]') || (st.parentElement && st.parentElement.parentElement)) : null;
+    }
+    function dialogTop(sc) {   // top of the first line of text under the status title (buttons and the title itself do not count)
+      const st = sc.querySelector('.status-title');
+      const from = st ? st.getBoundingClientRect().bottom : 0;
+      const w = document.createTreeWalker(sc, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        const t = n.nodeValue.trim(), p = n.parentElement;
+        if (t.length < 8 || !/\s/.test(t) || !p || p.closest('button,a,input,select,textarea,script,style,.status-title,.sdct-dpad')) continue;
+        const r = p.getBoundingClientRect();
+        if (r.height > 0 && r.top >= from - 1) return r.top;
+      }
+      return null;
+    }
+    function dock() {
+      if (dpad.style.display === 'none' || !dpad.isConnected) return;
+      const sc = statusBox(), h = dpad.offsetHeight || 150;
+      let edge = innerHeight - 70, cx = innerWidth / 2;
+      if (sc) {
+        const top = dialogTop(sc), r = sc.getBoundingClientRect();
+        if (top !== null) edge = top - 8;
+        if (r.width > 0) cx = r.left + r.width / 2;
+      }
+      edge = Math.max(h + 60, Math.min(edge, innerHeight - 56));   // always on screen, clear of the bottom bar
+      dpad.style.left = Math.round(cx) + 'px';
+      dpad.style.top = Math.round(edge - h) + 'px';
+    }
+    const applyOp = () => dpad.style.setProperty('--sdct-op', String(prefs.ui.op));
+    function attemptsLeft() {   // "N attempt(s) remaining" under the chest, when the page shows it
+      const sc = statusBox(), m = sc && /(\d+)\s*attempts?\s*remaining/i.exec(sc.textContent);
+      return m ? +m[1] : null;
+    }
 
     // ----- chest decoder -----
     const chest = el('div');
     chest.id = 'sdct-chest';
-    chest.innerHTML = '<div class="hd"><span class="cnt">CHEST HELPER</span><div class="hb"><span class="mn" style="background:#2980b9" title="Smaller">&#8597;</span><span class="cl" style="background:#c0392b" title="Close">&#10005;</span></div></div>' +
-      '<div class="sug">TRY: 1 5 9</div><div class="lock"><input class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="Your guess"><div class="dg">-</div><div class="dg">-</div><div class="dg">-</div></div>' +
+    chest.innerHTML = '<div class="hd"><span class="cnt">Chest Helper</span><div class="hb"><span class="mn" title="Smaller">&#8597;</span><span class="cl" title="Close">&#10005;</span></div></div>' +
+      '<div class="sug">TRY: 1 2 3</div><div class="lock"><input class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="Your guess"><div class="dg">-</div><div class="dg">-</div><div class="dg">-</div></div>' +
       '<div class="fbs"><button type="button" class="fb">R</button><button type="button" class="fb">R</button><button type="button" class="fb">R</button></div>' +
       '<div class="act"><button type="button" class="rst">RESET</button><button type="button" class="chk">CHECK</button></div><div class="log"></div>';
     (function chestDecoder() {
       const q = s => chest.querySelector(s), sug = q('.sug'), inp = q('.inp'), dgs = chest.querySelectorAll('.dg'), fbs = chest.querySelectorAll('.fb'), log = q('.log'), cnt = q('.cnt');
-      const FB = { red: ['orange', '#c0392b', 'R'], orange: ['green', '#d68910', 'O'], green: ['red', '#1e8449', 'G'] };
-      let poss = allCodes(), guessed = new Set();
+      const FB = { red: ['orange', '#e5534b', 'R'], orange: ['green', '#d9a441', 'O'], green: ['red', '#85b200', 'G'] };
+      let poss = allCodes();
       const paintFb = (b, v) => { b.dataset.v = v; b.style.background = FB[v][1]; b.textContent = FB[v][2]; };
       const visual = () => {
         const m = /\d \d \d/.exec(sug.textContent), sg = m ? m[0].split(' ') : [];
@@ -492,12 +566,12 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
       };
       const reset = () => {
         poss = allCodes();
-        guessed = new Set();
+        memo.clear();
         fbs.forEach(b => paintFb(b, 'red'));
         dgs.forEach(d => { d.style.background = ''; });
-        sug.textContent = 'TRY: 1 5 9';
+        sug.textContent = 'TRY: 1 2 3';
         sug.classList.remove('glow');
-        cnt.textContent = 'CHEST HELPER';
+        cnt.textContent = 'Chest Helper';
         inp.value = '';
         log.textContent = '';
         visual();
@@ -522,15 +596,15 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
         const guess = val.split('').map(Number), fb = Array.prototype.map.call(fbs, b => b.dataset.v);
         const turn = log.children.length + 1;
         const row = el('div', 'lr'), t = el('b', '', 'Turn ' + turn), d = el('div');
-        t.style.color = turn >= 2 ? '#ff4757' : '#85929e';
+        t.style.color = turn >= 2 ? '#f1807a' : '#8a8a8a';
         guess.forEach((g, i) => { const c = el('i', '', String(g)); c.style.background = FB[fb[i]][1] + '99'; d.appendChild(c); });
         row.appendChild(t);
         row.appendChild(d);
         log.insertBefore(row, log.firstChild);
-        guess.forEach(g => guessed.add(g));
         poss = filterCodes(poss, guess, fb);
-        const s = suggest(poss, guessed, turn + 1);
-        cnt.textContent = 'Possibilities: ' + poss.length;
+        const pg = attemptsLeft(), left = pg !== null ? pg : Math.max(1, TOTAL - turn);   // what the page says, else 3 guesses in all
+        const s = suggest(poss, left);
+        cnt.textContent = poss.length + ' possible \u00b7 ' + left + ' left';
         sug.textContent = s.text;
         sug.classList.toggle('glow', s.glow);
         inp.value = '';
@@ -539,37 +613,41 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
         visual();
       });
       reset();
-      // the panel moves by its title bar
-      let on = false, ox = 0, oy = 0, px = 0, py = 0;
-      const pt = e => (e.touches ? e.touches[0] : e);
-      ctx.on(document, 'mousedown', ds);
-      ctx.on(document, 'touchstart', ds, { passive: false });
-      ctx.on(document, 'mousemove', dm);
-      ctx.on(document, 'touchmove', dm, { passive: false });
-      ctx.on(document, 'mouseup', () => { on = false; });
-      ctx.on(document, 'touchend', () => { on = false; });
-      function ds(e) {
-        const h = e.target.closest && e.target.closest('#sdct-chest .hd');
-        if (!h || e.target.closest('.hb')) return;
+      // the panel moves by its title bar (handlers sit on the bar itself: the panel lives inside #sdial, where the touch guard hides touches from document listeners)
+      const hd = q('.hd');
+      let on = false, mouse = false, tid = null, ox = 0, oy = 0, px = 0, py = 0;
+      const put = (x, y) => { px = x - ox; py = y - oy; chest.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)'; };
+      hd.addEventListener('touchstart', e => {
+        if (e.target.closest('.hb')) return;
+        const t = e.changedTouches[0];
+        tid = t.identifier;
         on = true;
-        ox = pt(e).clientX - px;
-        oy = pt(e).clientY - py;
-      }
-      function dm(e) {
+        ox = t.clientX - px;
+        oy = t.clientY - py;
+      }, { passive: true });
+      hd.addEventListener('touchmove', e => {
         if (!on) return;
-        if (e.cancelable) e.preventDefault();
-        px = pt(e).clientX - ox;
-        py = pt(e).clientY - oy;
-        chest.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)';
-      }
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === tid) { if (e.cancelable) e.preventDefault(); put(t.clientX, t.clientY); }
+        }
+      }, { passive: false });
+      const drop = () => { on = false; tid = null; };
+      hd.addEventListener('touchend', drop);
+      hd.addEventListener('touchcancel', drop);
+      hd.addEventListener('mousedown', e => { if (e.target.closest('.hb')) return; mouse = true; ox = e.clientX - px; oy = e.clientY - py; });
+      ctx.on(document, 'mousemove', e => { if (mouse) { e.preventDefault(); put(e.clientX, e.clientY); } });
+      ctx.on(document, 'mouseup', () => { mouse = false; });
     })();
 
-    // ----- view switches (joystick, chest decoder, bigger map, fog) -----
+    // ----- view switches (d-pad, chest decoder, bigger map, fog) -----
     function apply() {
       const e = k => !suspended && prefs.ui[k];
       const wrap = document.querySelector('.content-wrapper');
       if (wrap) { wrap.classList.toggle('sdct-ex', e('ex')); wrap.classList.toggle('sdct-fog', e('fog')); }
-      joy.style.display = e('joy') ? 'flex' : 'none';
+      dpad.style.display = e('joy') ? 'block' : 'none';
+      applyOp();
+      dock();
       chest.style.display = e('chest') ? 'block' : 'none';
       ['joy', 'chest', 'ex', 'fog'].forEach(k => btns[k].classList.toggle('on', prefs.ui[k]));
     }
@@ -578,8 +656,8 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
       savePrefs();
       apply();
     }));
-    document.body.appendChild(joy);
-    document.body.appendChild(chest);
+    host().appendChild(dpad);
+    host().appendChild(chest);
 
     // ----- dialogs: options and items found -----
     function closeModal() { if (modalEl) { modalEl.remove(); modalEl = null; } }
@@ -595,7 +673,8 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
       modalEl.appendChild(card);
       x.addEventListener('click', closeModal);
       modalEl.addEventListener('click', e => { if (e.target === modalEl) closeModal(); });
-      document.body.appendChild(modalEl);
+      ['touchstart', 'touchmove', 'touchend'].forEach(t => modalEl.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+      host().appendChild(modalEl);
       return body;
     }
     btns.prefs.addEventListener('click', openPrefs);
@@ -604,6 +683,19 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
     function openPrefs() {
       const body = modal('Christmas Town Helper options');
       body.appendChild(el('div', 'sdct-bonus', 'Spawn rate bonus: ' + bonusSpawn + '%  |  Speed bonus: ' + bonusSpeed + '%'));
+      body.appendChild(el('h4', '', 'D-pad'));
+      const orow = el('div', 'sdct-row'), olb = el('label', '', 'Transparency'), osl = el('input'), oval = el('span', 'v', Math.round(prefs.ui.op * 100) + '%');
+      osl.type = 'range';
+      osl.min = '20';
+      osl.max = '100';
+      osl.step = '5';
+      osl.value = String(Math.round(prefs.ui.op * 100));
+      osl.addEventListener('input', () => { prefs.ui.op = (+osl.value || 75) / 100; oval.textContent = osl.value + '%'; applyOp(); });
+      osl.addEventListener('change', savePrefs);
+      orow.appendChild(olb);
+      orow.appendChild(osl);
+      orow.appendChild(oval);
+      body.appendChild(orow);
       const inputs = {};
       let grp = '';
       OPTS.forEach(o => {
@@ -917,6 +1009,8 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
     function slow() {
       if (document.hidden) return;
       mount();
+      if (!dpad.isConnected) host().appendChild(dpad);
+      if (!chest.isConnected) host().appendChild(chest);
       titleTick();
       apply();
       highlightItems();
@@ -927,6 +1021,9 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
     highlightItems();
     highlightNPC();
     ctx.every(slow, 1500);
+    ctx.every(dock, 250);
+    ctx.on(window, 'scroll', dock, { passive: true, capture: true });
+    ctx.on(window, 'resize', dock);
     ctx.every(() => { typoTick(); garlandPaint(); }, 500);
     SD.log(TAG, 'started');
 
@@ -937,7 +1034,7 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
         closeModal();
         gameClose();
         box.remove();
-        joy.remove();
+        dpad.remove();
         chest.remove();
         if (audio) { try { audio.pause(); } catch (e) { SD.log(TAG, 'could not stop the sound: ' + e.message, 'w'); } audio = null; }
         const wrap = document.querySelector('.content-wrapper');
@@ -955,9 +1052,9 @@ body.dark-mode .sdct-table tr:nth-child(even){background:#2a2a2a}
     group: 'Events',
     label: 'Christmas Town Helper',
     where: 'Christmas Town',
-    info: 'Highlights items, chests and NPCs, lists what is near you, helps with mini games, and adds a Chest Decoder, bigger map and joystick.',
+    info: 'Highlights items, chests and NPCs, lists what is near you, helps with mini games, and adds a Chest Decoder, bigger map and a D-pad.',
     match: /^\/christmas_town\.php/,
     start,
-    engine: { allCodes, filterCodes, suggest, hangmanStart, hangmanFilter, hangmanLetters, solveGarland, checkGarland, itemInfo, sortWord }   // exposed for tests only
+    engine: { allCodes, filterCodes, suggest, pickGuess, CODES, hangmanStart, hangmanFilter, hangmanLetters, solveGarland, checkGarland, itemInfo, sortWord }   // exposed for tests only
   });
 })();
