@@ -16,6 +16,17 @@ FORMAT RULES (for people and for AI assistants). Every new entry MUST look like 
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.19.1
+
+### Fixed
+- **Christmas Town Helper: the D-pad did not respond to touch.** It listened to touch events, which Speed Dial's touch guard hides on purpose for everything inside Speed Dial. It now uses pointer events, like the rest of Speed Dial. The Chest Decoder bar drags the same way.
+- **Christmas Town Helper options: titles and rows overlapped.** The section titles now keep to their own space.
+
+### Changed
+- **D-pad: smaller, fixed spot.** It sits centred at the bottom of the map and stays there. It hides when no map is on screen (a chest, a mini game).
+- **D-pad: smoother.** The glow glides from one button to the next while you slide, it does not flicker on diagonals, it keeps walking while you hold (like a held key) and gives a short buzz when you turn.
+- **Christmas Town Helper: new look in the style of the Gym guide**, with its own icons instead of emoji: the CT Helper box, Chest Decoder, options, finds and mini game boxes.
+
 ## 0.19.0
 
 ### Changed

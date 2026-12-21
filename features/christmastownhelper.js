@@ -246,98 +246,99 @@
   // ---------- page styles (static) ----------
   const CSS = `
 .ct-user-wrap .user-map:before{display:none}
-.sdct-box,.sdct-game,.sdct-modal,#sdct-chest,.sdct-dpad{--sd-bg:#1c1c1c;--sd-bg2:#242424;--sd-hov:#2e2e2e;--sd-line:#333;--sd-line2:#3a3a3a;--sd-text:#e6e6e6;--sd-text2:#d0d0d0;--sd-dim:#8a8a8a;--sd-red:#e5534b;--sd-redt:#f1807a;--sd-blue:#4a8fd9;--sd-bluet:#6fa8e8;--sd-yel:#d9a441;--sd-green:#85b200;font-family:-apple-system,Roboto,sans-serif;box-sizing:border-box}
-.sdct-box *,.sdct-game *,.sdct-modal *,#sdct-chest *,.sdct-dpad *{box-sizing:border-box}
-.sdct-box{margin:6px 0;background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:12px;color:var(--sd-text);overflow:hidden}
-.sdct-head{display:flex;align-items:center;height:36px;padding:0 8px 0 12px;background:var(--sd-bg2);border-bottom:1px solid var(--sd-line)}
-.sdct-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:0}
-.sdct-bar>span{font-size:12px;color:var(--sd-text2);letter-spacing:.3px}
+.sdct-box,.sdct-game,.sdct-modal,#sdct-chest,.sdct-dpad{box-sizing:border-box;font-family:inherit;font-size:12px;line-height:1.4;font-weight:400;color:#ccc;text-align:left}
+.sdct-box *,.sdct-game *,.sdct-modal *,#sdct-chest *,.sdct-dpad *{box-sizing:border-box;font-family:inherit}
+.sdct-box button,.sdct-game button,.sdct-modal button,#sdct-chest button{font-family:inherit;font-size:12px;font-weight:400;cursor:pointer}
+.sdct-head,.sdct-gh,.sdct-mh,#sdct-chest .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:4px 12px;background:linear-gradient(to bottom,#454545,#363636);border-top:1px solid #555;border-bottom:1px solid #1c1c1c}
+.sdct-gh{color:#fff;font-size:13px;font-weight:700}
+.sdct-head b,.sdct-gh b,.sdct-mh b,#sdct-chest .hd b{color:#fff;font-size:13px;font-weight:700}
+.sdct-box{width:100%;margin:10px 0 0}
+.sdct-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
 .sdct-btns{display:flex;align-items:center;gap:4px}
-.sdct-btn{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:28px;margin:0;padding:0;font-size:14px;line-height:1;color:var(--sd-text);background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:8px;opacity:.55}
-.sdct-btn.on{opacity:1;border-color:var(--sd-green);background:#25360f}
-.sdct-near{display:flex;gap:8px;padding:8px}
-.sdct-col{flex:1;min-width:0;background:var(--sd-bg2);border:1px solid var(--sd-line);border-radius:8px;padding:6px 8px}
-.sdct-col .t{font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--sd-dim)}
-.sdct-col .c{min-height:18px;max-height:80px;overflow-y:auto;padding-top:2px;font-size:12px;line-height:1.35;text-align:left}
-.sdct-col .c p{margin:0;padding:1px 0;color:var(--sd-redt);animation:sdct-blink 1.5s infinite ease-in-out}
-@keyframes sdct-blink{50%{color:var(--sd-yel)}}
-.sdct-game{margin:6px 0;background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:12px;color:var(--sd-text);overflow:hidden}
-.sdct-gh{padding:0 12px;height:34px;line-height:34px;font-size:12px;letter-spacing:.3px;text-align:left;color:var(--sd-text2);background:var(--sd-bg2);border-bottom:1px solid var(--sd-line)}
-.sdct-gc{max-height:150px;overflow-y:auto;padding:8px 10px;color:var(--sd-text);font-size:13px}
-.sdct-gc h4{margin:6px 0;font-size:13px;text-align:center;color:var(--sd-text2)}
-.sdct-gc .sol{font-weight:700;color:#c6e66a}
-.sdct-gc .err{font-weight:700;color:var(--sd-redt)}
-.sdct-gc .dim{color:var(--sd-dim)}
-.sdct-gc .ans{height:32px;padding:0 10px;margin:3px;border:1px solid var(--sd-green);border-radius:8px;background:#25360f;color:#c6e66a;font-size:13px}
+.sdct-btn,#sdct-chest .hb span{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:28px;margin:0;padding:0;color:#999;background:linear-gradient(to bottom,#3d3d3d,#2f2f2f);border:1px solid #1a1a1a;border-radius:4px}
+.sdct-btn svg,#sdct-chest .hb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.sdct-btn.on{color:#fff;background:linear-gradient(to bottom,#555,#444);box-shadow:inset 0 -2px 0 #85b200}
+.sdct-near{display:flex;background:#2c2c2c;border-bottom:1px solid #1c1c1c}
+.sdct-col{flex:1;min-width:0;padding:8px 12px}
+.sdct-col+.sdct-col{border-left:1px solid #3a3a3a}
+.sdct-col .t{font-size:11px;color:#999}
+.sdct-col .c{min-height:18px;max-height:84px;overflow-y:auto;padding-top:2px}
+.sdct-col .c p{margin:0;padding:1px 0;color:#e0584a;animation:sdct-blink 1.5s infinite ease-in-out}
+@keyframes sdct-blink{50%{color:#d9a441}}
+.sdct-game{width:100%;margin:10px 0 0}
+.sdct-gc{max-height:150px;overflow-y:auto;padding:8px 12px 10px;background:#2c2c2c;border-bottom:1px solid #1c1c1c}
+.sdct-gc .h{margin:8px 0 2px;color:#fff;font-weight:700}
+.sdct-gc .sol{font-weight:700;color:#85b200}
+.sdct-gc .err{font-weight:700;color:#e0584a}
+.sdct-gc .dim{color:#888}
+.sdct-gc .ans{height:30px;padding:0 10px;margin:3px 3px 0 0;color:#fff;background:linear-gradient(to bottom,#555,#444);border:1px solid #1a1a1a;border-radius:4px;box-shadow:inset 0 -2px 0 #85b200}
 [data-sdgl="1"],[data-sdgl="2"],[data-sdgl="3"]{background-color:yellow!important}
 
-.sdct-modal{position:fixed;z-index:2147483000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.55)}
-.sdct-card{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,94%);max-height:86%;display:flex;flex-direction:column;background:var(--sd-bg);color:var(--sd-text);border:1px solid var(--sd-line2);border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.5)}
-.sdct-mh{display:flex;justify-content:space-between;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;background:var(--sd-bg2);border-bottom:1px solid var(--sd-line);font-size:12px;color:var(--sd-text2)}
-.sdct-mb{padding:10px;overflow:auto;overscroll-behavior:contain;font-size:13px}
-.sdct-mb p{margin:6px 0}
-.sdct-mb h4{margin:14px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--sd-line);font-size:11px;letter-spacing:.6px;text-transform:uppercase;text-align:left;color:var(--sd-dim)}
-.sdct-row{display:flex;align-items:center;gap:8px;min-height:34px}
-.sdct-row label{flex:1;font-size:13px;color:var(--sd-text2)}
-.sdct-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--sd-green)}
-.sdct-row input[type=color]{width:34px;height:26px;padding:0;border:1px solid var(--sd-line2);border-radius:6px;background:none}
-.sdct-row input[type=range]{flex:1.4;min-width:0;accent-color:var(--sd-green)}
-.sdct-row .v{width:38px;text-align:right;font-size:12px;color:var(--sd-dim)}
-.sdct-mb button,.sdct-mh button{height:34px;padding:0 14px;margin:6px 6px 0 0;font-size:13px;color:var(--sd-text);background:var(--sd-bg2);border:1px solid var(--sd-line2);border-radius:8px}
-.sdct-mb button:active,.sdct-mh button:active{background:var(--sd-hov)}
-.sdct-mh button{margin:0;height:28px;padding:0 12px;border-color:var(--sd-red);color:var(--sd-redt)}
-.sdct-mb .sdct-primary{border-color:var(--sd-green);background:#25360f;color:#c6e66a}
-.sdct-mb .sdct-blue{border-color:var(--sd-blue);color:var(--sd-bluet)}
-.sdct-mb .sdct-red{border-color:var(--sd-red);color:var(--sd-redt)}
-.sdct-bonus{margin-bottom:4px;text-align:center;font-size:12px;color:#c6e66a}
-.sdct-msg{margin-top:8px;text-align:center;font-size:13px;color:#c6e66a}
-.sdct-err{font-weight:700;color:var(--sd-redt)}
-.sdct-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
-.sdct-table th,.sdct-table td{padding:6px 8px;border:1px solid var(--sd-line)}
-.sdct-table th{background:var(--sd-bg2);color:var(--sd-dim);font-size:10px;letter-spacing:.5px;text-transform:uppercase}
-.sdct-table tr:nth-child(even) td{background:var(--sd-bg2)}
-.sdct-table img{height:30px;display:block;margin:0 auto}
-.sdct-sum{margin-top:8px;font-size:12px;color:var(--sd-text2)}
+.sdct-modal{position:fixed;z-index:2147483000;left:0;top:0;width:100%;height:100%;background:rgba(0,0,0,.6)}
+.sdct-card{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(420px,94%);max-height:86%;display:flex;flex-direction:column;background:#2c2c2c;border:1px solid #1c1c1c;box-shadow:0 6px 18px rgba(0,0,0,.6);overflow:hidden}
+.sdct-mb{padding:4px 12px 14px;overflow:auto;overscroll-behavior:contain;background:#2c2c2c}
+.sdct-modal .sdct-sec{display:block!important;height:auto!important;margin:16px 0 4px!important;padding:0 0 5px!important;line-height:1.3!important;font-size:12px!important;font-weight:700!important;text-transform:none!important;color:#fff!important;border-bottom:1px solid #3a3a3a}
+.sdct-modal .sdct-sec.first{margin-top:6px!important}
+.sdct-row{display:flex;align-items:center;gap:10px;min-height:36px;border-bottom:1px solid #333}
+.sdct-row label{flex:1;min-width:0;margin:0;color:#ccc;line-height:1.3}
+.sdct-row input[type=checkbox]{flex:none;width:18px;height:18px;margin:0;accent-color:#85b200}
+.sdct-row input[type=color]{flex:none;width:34px;height:24px;margin:0;padding:0;background:none;border:1px solid #1a1a1a;border-radius:4px}
+.sdct-row input[type=range]{flex:1.3;min-width:0;margin:0;accent-color:#85b200}
+.sdct-row .v{flex:none;width:40px;text-align:right;color:#85b200}
+.sdct-mb button,.sdct-mh button{height:32px;margin:12px 8px 0 0;padding:0 14px;color:#ccc;background:linear-gradient(to bottom,#3d3d3d,#2f2f2f);border:1px solid #1a1a1a;border-radius:4px}
+.sdct-mh button{height:28px;margin:0;padding:0 12px}
+.sdct-mb button:active,.sdct-mh button:active{background:#444}
+.sdct-mb .sdct-primary{color:#fff;background:linear-gradient(to bottom,#555,#444);box-shadow:inset 0 -2px 0 #85b200}
+.sdct-mb .sdct-blue{box-shadow:inset 0 -2px 0 #5b7fa8}
+.sdct-bonus{padding:8px 0 2px;color:#85b200}
+.sdct-msg{margin-top:8px;color:#85b200}
+.sdct-err{font-weight:700;color:#e0584a}
+.sdct-table{width:100%;border-collapse:collapse;font-size:12px}
+.sdct-table th,.sdct-table td{padding:6px 8px;border:1px solid #3a3a3a;text-align:left}
+.sdct-table th{background:#363636;color:#999;font-weight:400}
+.sdct-table tr:nth-child(even) td{background:#303030}
+.sdct-table img{display:block;height:30px;margin:0 auto}
+.sdct-sum{margin-top:8px;color:#ccc}
 
-#sdct-chest{position:fixed;top:50px;right:12px;width:var(--sdct-cw,250px);z-index:2147483000;padding:0 0 10px;background:var(--sd-bg);color:var(--sd-text);border:1px solid var(--sd-line2);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none}
-#sdct-chest>*:not(.hd){margin-left:10px;margin-right:10px}
-#sdct-chest .hd{display:flex;justify-content:space-between;align-items:center;height:34px;margin-bottom:8px;padding:0 6px 0 10px;background:var(--sd-bg2);border-bottom:1px solid var(--sd-line);border-radius:12px 12px 0 0;cursor:grab;touch-action:none}
-#sdct-chest .cnt{font-size:12px;color:var(--sd-text2);pointer-events:none}
+#sdct-chest{position:fixed;top:50px;right:12px;width:230px;z-index:2147483000;padding:0 0 12px;background:#2c2c2c;border:1px solid #1c1c1c;box-shadow:0 6px 18px rgba(0,0,0,.6);user-select:none;-webkit-user-select:none}
+#sdct-chest>*:not(.hd){margin-left:12px;margin-right:12px}
+#sdct-chest .hd{margin-bottom:10px;cursor:grab;touch-action:none}
 #sdct-chest .hb{display:flex;gap:4px}
-#sdct-chest .hb span{display:flex;align-items:center;justify-content:center;width:30px;height:26px;border:1px solid var(--sd-line2);border-radius:8px;font-size:12px;color:var(--sd-text2);cursor:pointer}
-#sdct-chest .hb .mn{border-color:var(--sd-blue);color:var(--sd-bluet)}
-#sdct-chest .hb .cl{border-color:var(--sd-red);color:var(--sd-redt)}
-#sdct-chest .sug{padding:8px 6px;margin-bottom:8px;text-align:center;font-weight:700;font-size:14px;color:#c6e66a;background:var(--sd-bg2);border:1px solid var(--sd-line2);border-radius:8px;cursor:pointer}
-#sdct-chest .sug.glow{border-color:var(--sd-green);animation:sdct-glow 2s infinite}
-@keyframes sdct-glow{0%,100%{box-shadow:0 0 4px rgba(133,178,0,.2)}50%{box-shadow:0 0 12px rgba(133,178,0,.8)}}
-#sdct-chest .lock{position:relative;display:flex;justify-content:center;gap:6px;padding:10px 4px;margin-bottom:8px;border-radius:8px;background:var(--sd-bg2);border:1px solid var(--sd-line);cursor:text}
-#sdct-chest .inp{position:absolute;top:0;left:0;opacity:0;width:100%;height:100%}
-#sdct-chest .dg{width:38px;height:42px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--sd-text);border:1px solid var(--sd-line2);border-radius:8px;background:var(--sd-bg)}
-#sdct-chest .fbs{display:flex;gap:6px;margin-bottom:8px}
-#sdct-chest .fb{flex:1;height:36px;border:0;border-radius:8px;color:#fff;font-weight:700;font-size:14px}
+#sdct-chest .hb span{width:30px;height:26px;cursor:pointer}
+#sdct-chest .hb svg{width:14px;height:14px}
+#sdct-chest .sug{padding:9px 6px;text-align:center;font-size:15px;font-weight:700;color:#85b200;background:#161616;border:1px solid #1a1a1a;border-radius:4px;cursor:pointer}
+#sdct-chest .sug.glow{animation:sdct-glow 2s infinite}
+@keyframes sdct-glow{0%,100%{box-shadow:0 0 3px rgba(133,178,0,.25)}50%{box-shadow:0 0 11px rgba(133,178,0,.85)}}
+#sdct-chest .info{margin-top:4px;margin-bottom:10px;text-align:center;font-size:11px;color:#999}
+#sdct-chest .lock{position:relative;display:flex;justify-content:center;gap:6px;margin-bottom:10px;cursor:text}
+#sdct-chest .inp{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0}
+#sdct-chest .dg{width:38px;height:42px;display:flex;align-items:center;justify-content:center;font-size:21px;color:#fff;background:#161616;border:1px solid #1a1a1a;border-radius:4px}
+#sdct-chest .fbs{display:flex;gap:6px;margin-bottom:10px}
+#sdct-chest .fb{flex:1;height:34px;border:1px solid #1a1a1a;border-radius:4px;font-weight:700;font-size:14px}
 #sdct-chest .act{display:flex;gap:6px}
-#sdct-chest .act button{height:36px;border-radius:8px;font-weight:700;font-size:13px}
-#sdct-chest .rst{width:32%;background:transparent;border:1px solid var(--sd-red);color:var(--sd-redt)}
-#sdct-chest .chk{width:68%;background:#1d3a5c;border:1px solid var(--sd-blue);color:var(--sd-bluet)}
-#sdct-chest .log{max-height:130px;overflow-y:auto;margin-top:8px;padding-top:4px;border-top:1px solid var(--sd-line);color:var(--sd-dim)}
-#sdct-chest .lr{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:0 2px}
-#sdct-chest .lr b{width:52px;font-size:12px;font-weight:400}
+#sdct-chest .act button{height:34px;color:#ccc;background:linear-gradient(to bottom,#3d3d3d,#2f2f2f);border:1px solid #1a1a1a;border-radius:4px}
+#sdct-chest .rst{width:34%}
+#sdct-chest .chk{width:66%;color:#fff!important;font-weight:700;background:linear-gradient(to bottom,#555,#444)!important;box-shadow:inset 0 -2px 0 #5b7fa8}
+#sdct-chest .log{max-height:130px;overflow-y:auto;margin-top:10px;padding-top:2px;border-top:1px solid #3a3a3a}
+#sdct-chest .lr{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+#sdct-chest .lr b{font-size:12px;font-weight:400}
 #sdct-chest .lr div{display:flex;gap:4px}
-#sdct-chest .lr i{width:28px;height:26px;line-height:26px;text-align:center;border-radius:6px;color:#fff;font-style:normal;font-weight:700;font-size:14px}
-#sdct-chest.min{width:190px}
+#sdct-chest .lr i{width:28px;height:24px;line-height:24px;text-align:center;border-radius:3px;font-style:normal;font-weight:700;font-size:13px}
+#sdct-chest.min{width:180px}
 #sdct-chest.min .log{display:none}
-@media (max-width:784px){#sdct-chest{--sdct-cw:230px}#sdct-chest.min{width:170px}}
 
-.sdct-dpad{position:fixed;left:50%;top:60%;z-index:1999;display:none;transform:translateX(-50%);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.sdct-dpad .pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px);gap:3px;padding:6px;border-radius:16px;background:rgba(28,28,28,.6);border:1px solid var(--sd-line2);opacity:var(--sdct-op,.75);touch-action:none}
-.sdct-dpad .k{display:flex;align-items:center;justify-content:center;pointer-events:none;background:var(--sd-bg);border:1px solid var(--sd-line2);border-radius:10px}
-.sdct-dpad .k.u{grid-column:2;grid-row:1}.sdct-dpad .k.l{grid-column:1;grid-row:2}.sdct-dpad .k.r{grid-column:3;grid-row:2}.sdct-dpad .k.d{grid-column:2;grid-row:3}
-.sdct-dpad .k.c{grid-column:2;grid-row:2;background:transparent;border-color:transparent}
-.sdct-dpad .k.c b{width:8px;height:8px;border-radius:50%;background:var(--sd-line2)}
-.sdct-dpad .k i{width:16px;height:16px;background:var(--sd-text2);clip-path:polygon(50% 12%,96% 88%,4% 88%)}
+.sdct-dpad{position:fixed;left:50%;top:60%;z-index:1999;display:none;width:110px;height:110px;transform:translateX(-50%);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:var(--sdct-op,.75)}
+.sdct-dpad .pad{position:relative;width:110px;height:110px;touch-action:none}
+.sdct-dpad .k{position:absolute;width:32px;height:32px;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(to bottom,#3d3d3d,#2f2f2f);border:1px solid #1a1a1a;border-radius:4px;transition:transform .12s ease,background .12s,box-shadow .12s}
+.sdct-dpad .k.u{left:39px;top:4px}.sdct-dpad .k.l{left:4px;top:39px}.sdct-dpad .k.r{left:74px;top:39px}.sdct-dpad .k.d{left:39px;top:74px}
+.sdct-dpad .k.c{left:39px;top:39px;background:none;border-color:transparent}
+.sdct-dpad .k.c b{width:8px;height:8px;border-radius:50%;background:#444}
+.sdct-dpad .k i{width:12px;height:12px;background:#aaa;clip-path:polygon(50% 8%,96% 92%,4% 92%);transition:background .12s}
 .sdct-dpad .k.l i{transform:rotate(-90deg)}.sdct-dpad .k.r i{transform:rotate(90deg)}.sdct-dpad .k.d i{transform:rotate(180deg)}
-.sdct-dpad .k.act{border-color:var(--sd-green);background:#25360f}
-.sdct-dpad .k.act i{background:#c6e66a}
+.sdct-dpad .k.act{transform:scale(.92);background:linear-gradient(to bottom,#555,#444);box-shadow:inset 0 -2px 0 #85b200}
+.sdct-dpad .k.act i{background:#85b200}
+.sdct-dpad .ind{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:4px;box-shadow:0 0 10px 1px rgba(133,178,0,.55);opacity:0;pointer-events:none;transform:translate(39px,39px);transition:transform .16s cubic-bezier(.2,.8,.2,1),opacity .15s}
+.sdct-dpad .ind.on{opacity:1}
 
 .sdct-ex #ct-wrap{display:flex!important;flex-direction:column!important}
 .sdct-ex.sdct-fog .sdct-fogp{z-index:99;position:absolute;background:url(/images/v2/christmas_town/snow.jpg) 0 0 repeat;pointer-events:none;border:1px solid rgba(167,190,201,.3)}
@@ -439,15 +440,28 @@
     }
 
     // ----- nearby box -----
+    // own icons (no emoji): 24x24 outlines, drawn in the button colour
+    const SV = d => '<svg viewBox="0 0 24 24">' + d + '</svg>';
+    const IC = {
+      joy: SV('<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'),
+      chest: SV('<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/>'),
+      ex: SV('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+      fog: SV('<path d="M6.5 18a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 16.7 8.4 4.8 4.8 0 0 1 17.5 18z"/>'),
+      table: SV('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
+      prefs: SV('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+      min: SV('<path d="M7 9l5-5 5 5M7 15l5 5 5-5"/>'),
+      cl: SV('<path d="M6 6l12 12M18 6L6 18"/>')
+    };
     const box = el('div', 'sdct-box');
-    box.innerHTML = '<div class="sdct-head"><div class="sdct-bar"><span>CT Helper</span><div class="sdct-btns"></div></div></div>' +
+    box.innerHTML = '<div class="sdct-head"><div class="sdct-bar"><b>CT Helper</b><div class="sdct-btns"></div></div></div>' +
       '<div class="sdct-near"><div class="sdct-col"><div class="t">Items</div><div class="c" data-n="i"></div></div><div class="sdct-col"><div class="t">Chests</div><div class="c" data-n="c"></div></div></div>';
     const barBtns = box.querySelector('.sdct-btns');
-    [['joy', '🎮', 'D-pad'], ['chest', '🗃️', 'Chest Decoder'], ['ex', '🏞️', 'Bigger map'], ['fog', '📦', 'Fog or box'], ['table', '📋', 'Items found'], ['prefs', '⚙️', 'CT Helper options']].forEach(b => {
-      const x = el('button', 'sdct-btn', b[1]);
+    [['joy', 'D-pad'], ['chest', 'Chest Decoder'], ['ex', 'Bigger map'], ['fog', 'Fog or box'], ['table', 'Items found'], ['prefs', 'CT Helper options']].forEach(b => {
+      const x = el('button', 'sdct-btn');
+      x.innerHTML = IC[b[0]];
       x.type = 'button';
-      x.title = b[2];
-      x.setAttribute('aria-label', b[2]);
+      x.title = b[1];
+      x.setAttribute('aria-label', b[1]);
       btns[b[0]] = x;
       barBtns.appendChild(x);
     });
@@ -458,87 +472,77 @@
     };
 
     // ----- D-pad (sends the arrow keys the game already listens to) -----
-    // It sits inside Speed Dial's own root (#sdial): the touch guard in the loader keeps Torn's swipe handlers (the sidebar that follows your finger)
-    // away from every gesture that starts there, so sliding left no longer drags the page. Hold a button to walk, slide to change direction.
+    // It lives inside Speed Dial's own root (#sdial): the touch guard in the loader hides every touch* event that starts there from Torn
+    // (so its sidebar no longer follows your finger). That is also why the pad uses Pointer Events: touch* events would never reach it.
+    // Hold a button to walk, slide to another one to turn. Fixed spot: centred at the bottom of the map.
     const host = () => document.getElementById('sdial') || document.body;
     const dpad = el('div', 'sdct-dpad');
-    dpad.innerHTML = '<div class="pad"><div class="k u"><i></i></div><div class="k l"><i></i></div><div class="k c"><b></b></div><div class="k r"><i></i></div><div class="k d"><i></i></div></div>';
+    dpad.innerHTML = '<div class="pad"><div class="ind"></div><div class="k u"><i></i></div><div class="k l"><i></i></div><div class="k c"><b></b></div><div class="k r"><i></i></div><div class="k d"><i></i></div></div>';
     (function dpadInit() {
-      const pad = dpad.querySelector('.pad');
+      const pad = dpad.querySelector('.pad'), ind = dpad.querySelector('.ind');
       const CODE = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
       const CLS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
-      let cur = null, tid = null, mouse = false;
-      const send = (k, type) => {
-        document.dispatchEvent(new KeyboardEvent(type, { key: k, code: k, keyCode: CODE[k], which: CODE[k], bubbles: true }));
-        dpad.querySelector('.k.' + CLS[k]).classList.toggle('act', type === 'keydown');
-      };
+      const POS = { ArrowUp: [39, 4], ArrowLeft: [4, 39], ArrowRight: [74, 39], ArrowDown: [39, 74] };
+      let cur = null, pid = null, wait = null, rep = null;
+      const fire = (k, type, again) => document.dispatchEvent(new KeyboardEvent(type, { key: k, code: k, keyCode: CODE[k], which: CODE[k], repeat: !!again, bubbles: true, cancelable: true }));
+      const stopRepeat = () => { clearTimeout(wait); clearInterval(rep); wait = rep = null; };
       const set = d => {
         if (d === cur) return;
-        if (cur) send(cur, 'keyup');
+        if (cur) { fire(cur, 'keyup'); dpad.querySelector('.k.' + CLS[cur]).classList.remove('act'); }
+        stopRepeat();
         cur = d;
-        if (cur) send(cur, 'keydown');
+        if (!cur) { ind.classList.remove('on'); return; }
+        const k = cur;
+        fire(k, 'keydown');
+        dpad.querySelector('.k.' + CLS[k]).classList.add('act');
+        ind.style.transform = 'translate(' + POS[k][0] + 'px,' + POS[k][1] + 'px)';   // the glow glides from one button to the next
+        ind.classList.add('on');
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) { /* no vibration here */ }
+        wait = setTimeout(() => { rep = setInterval(() => fire(k, 'keydown', true), 110); }, 250);   // like a held key on a keyboard
       };
-      const dirAt = (x, y) => {   // the side the finger is on, seen from the middle of the pad (so it still works a little outside it)
+      const dirAt = (x, y) => {   // the side the finger is on, seen from the middle of the pad; it takes a clear push to switch axis, so it does not flicker on diagonals
         const r = pad.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
-        if (Math.sqrt(dx * dx + dy * dy) < 16) return null;
-        return Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : (dy < 0 ? 'ArrowUp' : 'ArrowDown');
+        if (dx * dx + dy * dy < 100) return null;
+        const ax = Math.abs(dx), ay = Math.abs(dy);
+        const wasH = cur === 'ArrowLeft' || cur === 'ArrowRight';
+        const horiz = !cur ? ax > ay : wasH ? !(ay > ax * 1.25) : ax > ay * 1.25;
+        return horiz ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : (dy < 0 ? 'ArrowUp' : 'ArrowDown');
       };
-      const mine = e => { for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === tid) return e.changedTouches[i]; return null; };
-      const own = e => { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
-      pad.addEventListener('touchstart', e => {
-        own(e);
-        if (tid !== null) return;
-        const t = e.changedTouches[0];
-        tid = t.identifier;
-        set(dirAt(t.clientX, t.clientY));
-      }, { passive: false });
-      pad.addEventListener('touchmove', e => {
-        own(e);
-        const t = mine(e);
-        if (t) set(dirAt(t.clientX, t.clientY));
-      }, { passive: false });
-      const lift = e => { own(e); if (mine(e)) { tid = null; set(null); } };
-      pad.addEventListener('touchend', lift, { passive: false });
-      pad.addEventListener('touchcancel', lift, { passive: false });
-      const mm = e => { if (mouse) set(dirAt(e.clientX, e.clientY)); };
-      const mu = () => { mouse = false; set(null); window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
-      pad.addEventListener('mousedown', e => { mouse = true; set(dirAt(e.clientX, e.clientY)); window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu); });
+      pad.addEventListener('pointerdown', e => {
+        if (pid !== null) return;
+        pid = e.pointerId;
+        try { pad.setPointerCapture(pid); } catch (err) { /* capture not needed to work */ }
+        e.preventDefault();
+        set(dirAt(e.clientX, e.clientY));
+      });
+      pad.addEventListener('pointermove', e => {
+        if (e.pointerId !== pid) return;
+        e.preventDefault();
+        set(dirAt(e.clientX, e.clientY));
+      });
+      const lift = e => { if (e.pointerId !== pid) return; pid = null; set(null); };
+      pad.addEventListener('pointerup', lift);
+      pad.addEventListener('pointercancel', lift);
+      pad.addEventListener('lostpointercapture', lift);
       pad.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
-      dragCleanup = () => { tid = null; mu(); };   // stop() lets go of the keys even in the middle of a drag
+      dragCleanup = () => { pid = null; set(null); };   // stop() lets go of the key even in the middle of a hold
     })();
 
-    // the pad sits in the middle of the screen, right above the dialog text of the status area, so it never covers it
+    function mapBox() { return document.querySelector('.user-map-container') || document.querySelector('.map-overview'); }
+    function dock() {   // fixed spot: horizontally centred on the map, resting on its bottom edge (not over the dialog text under the map)
+      if (dpad.style.display === 'none' || !dpad.isConnected) return;
+      const m = mapBox(), r = m && m.getBoundingClientRect(), h = 110;
+      if (!r || r.height < 80 || r.bottom < h + 40 || r.top > innerHeight - 60) { dpad.style.visibility = 'hidden'; return; }   // no map on screen (a chest, a mini game, scrolled away)
+      dpad.style.visibility = '';
+      const bottom = Math.max(h + 10, Math.min(r.bottom - 10, innerHeight - 64));
+      dpad.style.left = Math.round(r.left + r.width / 2) + 'px';
+      dpad.style.top = Math.round(bottom - h) + 'px';
+    }
+    const applyOp = () => dpad.style.setProperty('--sdct-op', String(prefs.ui.op));
     function statusBox() {
       const st = document.querySelector('.status-title');
       return st ? (st.closest('[class*="status-area"]') || (st.parentElement && st.parentElement.parentElement)) : null;
     }
-    function dialogTop(sc) {   // top of the first line of text under the status title (buttons and the title itself do not count)
-      const st = sc.querySelector('.status-title');
-      const from = st ? st.getBoundingClientRect().bottom : 0;
-      const w = document.createTreeWalker(sc, NodeFilter.SHOW_TEXT);
-      let n;
-      while ((n = w.nextNode())) {
-        const t = n.nodeValue.trim(), p = n.parentElement;
-        if (t.length < 8 || !/\s/.test(t) || !p || p.closest('button,a,input,select,textarea,script,style,.status-title,.sdct-dpad')) continue;
-        const r = p.getBoundingClientRect();
-        if (r.height > 0 && r.top >= from - 1) return r.top;
-      }
-      return null;
-    }
-    function dock() {
-      if (dpad.style.display === 'none' || !dpad.isConnected) return;
-      const sc = statusBox(), h = dpad.offsetHeight || 150;
-      let edge = innerHeight - 70, cx = innerWidth / 2;
-      if (sc) {
-        const top = dialogTop(sc), r = sc.getBoundingClientRect();
-        if (top !== null) edge = top - 8;
-        if (r.width > 0) cx = r.left + r.width / 2;
-      }
-      edge = Math.max(h + 60, Math.min(edge, innerHeight - 56));   // always on screen, clear of the bottom bar
-      dpad.style.left = Math.round(cx) + 'px';
-      dpad.style.top = Math.round(edge - h) + 'px';
-    }
-    const applyOp = () => dpad.style.setProperty('--sdct-op', String(prefs.ui.op));
     function attemptsLeft() {   // "N attempt(s) remaining" under the chest, when the page shows it
       const sc = statusBox(), m = sc && /(\d+)\s*attempts?\s*remaining/i.exec(sc.textContent);
       return m ? +m[1] : null;
@@ -547,15 +551,15 @@
     // ----- chest decoder -----
     const chest = el('div');
     chest.id = 'sdct-chest';
-    chest.innerHTML = '<div class="hd"><span class="cnt">Chest Helper</span><div class="hb"><span class="mn" title="Smaller">&#8597;</span><span class="cl" title="Close">&#10005;</span></div></div>' +
-      '<div class="sug">TRY: 1 2 3</div><div class="lock"><input class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="Your guess"><div class="dg">-</div><div class="dg">-</div><div class="dg">-</div></div>' +
+    chest.innerHTML = '<div class="hd"><b>Chest Helper</b><div class="hb"><span class="mn" title="Smaller">' + IC.min + '</span><span class="cl" title="Close">' + IC.cl + '</span></div></div>' +
+      '<div class="sug">TRY: 1 2 3</div><div class="info"></div><div class="lock"><input class="inp" type="text" inputmode="numeric" maxlength="3" aria-label="Your guess"><div class="dg">-</div><div class="dg">-</div><div class="dg">-</div></div>' +
       '<div class="fbs"><button type="button" class="fb">R</button><button type="button" class="fb">R</button><button type="button" class="fb">R</button></div>' +
       '<div class="act"><button type="button" class="rst">RESET</button><button type="button" class="chk">CHECK</button></div><div class="log"></div>';
     (function chestDecoder() {
-      const q = s => chest.querySelector(s), sug = q('.sug'), inp = q('.inp'), dgs = chest.querySelectorAll('.dg'), fbs = chest.querySelectorAll('.fb'), log = q('.log'), cnt = q('.cnt');
-      const FB = { red: ['orange', '#e5534b', 'R'], orange: ['green', '#d9a441', 'O'], green: ['red', '#85b200', 'G'] };
+      const q = s => chest.querySelector(s), sug = q('.sug'), inp = q('.inp'), dgs = chest.querySelectorAll('.dg'), fbs = chest.querySelectorAll('.fb'), log = q('.log'), info = q('.info');
+      const FB = { red: ['orange', '#e0584a', 'R', '#fff'], orange: ['green', '#d9a441', 'O', '#111'], green: ['red', '#85b200', 'G', '#111'] };
       let poss = allCodes();
-      const paintFb = (b, v) => { b.dataset.v = v; b.style.background = FB[v][1]; b.textContent = FB[v][2]; };
+      const paintFb = (b, v) => { b.dataset.v = v; b.style.background = FB[v][1]; b.style.color = FB[v][3]; b.textContent = FB[v][2]; };
       const visual = () => {
         const m = /\d \d \d/.exec(sug.textContent), sg = m ? m[0].split(' ') : [];
         dgs.forEach((d, i) => {
@@ -571,7 +575,7 @@
         dgs.forEach(d => { d.style.background = ''; });
         sug.textContent = 'TRY: 1 2 3';
         sug.classList.remove('glow');
-        cnt.textContent = 'Chest Helper';
+        info.textContent = 'Fill in what the chest showed';
         inp.value = '';
         log.textContent = '';
         visual();
@@ -596,15 +600,15 @@
         const guess = val.split('').map(Number), fb = Array.prototype.map.call(fbs, b => b.dataset.v);
         const turn = log.children.length + 1;
         const row = el('div', 'lr'), t = el('b', '', 'Turn ' + turn), d = el('div');
-        t.style.color = turn >= 2 ? '#f1807a' : '#8a8a8a';
-        guess.forEach((g, i) => { const c = el('i', '', String(g)); c.style.background = FB[fb[i]][1] + '99'; d.appendChild(c); });
+        t.style.color = turn >= 2 ? '#e0584a' : '#999';
+        guess.forEach((g, i) => { const c = el('i', '', String(g)); c.style.background = FB[fb[i]][1]; c.style.color = FB[fb[i]][3]; d.appendChild(c); });
         row.appendChild(t);
         row.appendChild(d);
         log.insertBefore(row, log.firstChild);
         poss = filterCodes(poss, guess, fb);
         const pg = attemptsLeft(), left = pg !== null ? pg : Math.max(1, TOTAL - turn);   // what the page says, else 3 guesses in all
         const s = suggest(poss, left);
-        cnt.textContent = poss.length + ' possible \u00b7 ' + left + ' left';
+        info.textContent = poss.length + ' possible \u00b7 ' + left + ' left';
         sug.textContent = s.text;
         sug.classList.toggle('glow', s.glow);
         inp.value = '';
@@ -613,31 +617,26 @@
         visual();
       });
       reset();
-      // the panel moves by its title bar (handlers sit on the bar itself: the panel lives inside #sdial, where the touch guard hides touches from document listeners)
+      // the panel moves by its title bar (Pointer Events: the panel lives inside #sdial, where the touch guard hides touch* events)
       const hd = q('.hd');
-      let on = false, mouse = false, tid = null, ox = 0, oy = 0, px = 0, py = 0;
-      const put = (x, y) => { px = x - ox; py = y - oy; chest.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)'; };
-      hd.addEventListener('touchstart', e => {
-        if (e.target.closest('.hb')) return;
-        const t = e.changedTouches[0];
-        tid = t.identifier;
-        on = true;
-        ox = t.clientX - px;
-        oy = t.clientY - py;
-      }, { passive: true });
-      hd.addEventListener('touchmove', e => {
-        if (!on) return;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          const t = e.changedTouches[i];
-          if (t.identifier === tid) { if (e.cancelable) e.preventDefault(); put(t.clientX, t.clientY); }
-        }
-      }, { passive: false });
-      const drop = () => { on = false; tid = null; };
-      hd.addEventListener('touchend', drop);
-      hd.addEventListener('touchcancel', drop);
-      hd.addEventListener('mousedown', e => { if (e.target.closest('.hb')) return; mouse = true; ox = e.clientX - px; oy = e.clientY - py; });
-      ctx.on(document, 'mousemove', e => { if (mouse) { e.preventDefault(); put(e.clientX, e.clientY); } });
-      ctx.on(document, 'mouseup', () => { mouse = false; });
+      let pid = null, ox = 0, oy = 0, px = 0, py = 0;
+      hd.addEventListener('pointerdown', e => {
+        if (pid !== null || e.target.closest('.hb')) return;
+        pid = e.pointerId;
+        try { hd.setPointerCapture(pid); } catch (err) { /* capture not needed to work */ }
+        ox = e.clientX - px;
+        oy = e.clientY - py;
+        e.preventDefault();
+      });
+      hd.addEventListener('pointermove', e => {
+        if (e.pointerId !== pid) return;
+        px = e.clientX - ox;
+        py = e.clientY - oy;
+        chest.style.transform = 'translate3d(' + px + 'px,' + py + 'px,0)';
+      });
+      const drop = e => { if (e.pointerId === pid) pid = null; };
+      hd.addEventListener('pointerup', drop);
+      hd.addEventListener('pointercancel', drop);
     })();
 
     // ----- view switches (d-pad, chest decoder, bigger map, fog) -----
@@ -666,7 +665,7 @@
       modalEl = el('div', 'sdct-modal');
       const card = el('div', 'sdct-card'), head = el('div', 'sdct-mh'), body = el('div', 'sdct-mb'), x = el('button', '', 'Close');
       x.type = 'button';
-      head.appendChild(el('span', '', title));
+      head.appendChild(el('b', '', title));
       head.appendChild(x);
       card.appendChild(head);
       card.appendChild(body);
@@ -683,7 +682,7 @@
     function openPrefs() {
       const body = modal('Christmas Town Helper options');
       body.appendChild(el('div', 'sdct-bonus', 'Spawn rate bonus: ' + bonusSpawn + '%  |  Speed bonus: ' + bonusSpeed + '%'));
-      body.appendChild(el('h4', '', 'D-pad'));
+      body.appendChild(el('div', 'sdct-sec first', 'D-pad'));
       const orow = el('div', 'sdct-row'), olb = el('label', '', 'Transparency'), osl = el('input'), oval = el('span', 'v', Math.round(prefs.ui.op * 100) + '%');
       osl.type = 'range';
       osl.min = '20';
@@ -699,7 +698,7 @@
       const inputs = {};
       let grp = '';
       OPTS.forEach(o => {
-        if (o.grp !== grp) { grp = o.grp; body.appendChild(el('h4', '', grp)); }
+        if (o.grp !== grp) { grp = o.grp; body.appendChild(el('div', 'sdct-sec', grp)); }
         const row = el('div', 'sdct-row'), lb = el('label', '', o.name), cb = el('input');
         cb.type = 'checkbox';
         cb.checked = yes(o.id);
@@ -826,9 +825,9 @@
     function showHangman() {
       if (!gcont) return;
       gcont.textContent = '';
-      gcont.appendChild(el('h4', '', 'Possible solutions'));
+      gcont.appendChild(el('div', 'h', 'Possible solutions'));
       gcont.appendChild(el('div', 'sol', hang.list.join(', ') || 'none left'));
-      gcont.appendChild(el('h4', '', 'Suggested letters'));
+      gcont.appendChild(el('div', 'h', 'Suggested letters'));
       gcont.appendChild(el('div', 'sol', hangmanLetters(hang.list, hang.tried).map(l => l[0] + ' (' + l[1] + '%)').join(', ') || '-'));
     }
     function typoTick() {
