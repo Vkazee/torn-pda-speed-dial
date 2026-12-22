@@ -16,6 +16,18 @@ FORMAT RULES (for people and for AI assistants). Every new entry MUST look like 
 
 The release version is the first line of \`core.js\`. Only the loader needs pasting into PDA again, and only when its version changes (0.6.0 is the latest). History before 0.15.0 was not recorded here (see the Git history).
 
+## 0.19.2
+
+### Fixed
+- **D-pad: sliding to another direction kept walking the old way.** The pad now sends only what changed (it lets go of the old arrow, then presses the new one) and no longer repeats key presses while you hold.
+- **D-pad: it bounced when you scrolled.** It is now fixed to the screen, in plain CSS, so scrolling never moves it. It only hides while there is no map on the page (a chest, a mini game).
+- **D-pad: it showed on top of Speed Dial's own windows.** It now sits under them.
+- **Christmas Town finds: the table was cramped and unreadable.** Each find is now a row with its picture, name, amount, price and total, and the totals are shown underneath.
+
+### Changed
+- **D-pad: diagonal walking.** Four small diagonal buttons in the corners, so you can walk in 8 directions. Sliding from one direction to a next one only changes the arrow that differs.
+- **D-pad: new setting "Height on screen"** (CT Helper options > D-pad), next to Transparency.
+
 ## 0.19.1
 
 ### Fixed

@@ -21,7 +21,7 @@
   ],
   "v": {
     "store.js": "123619392-6045",
-    "core.js": "3571182006-47807",
+    "core.js": "1080040714-47807",
     "modules/itemdock.js": "1732297233-27664",
     "modules/travelhelper.js": "3325927077-38990",
     "modules/targets.js": "3920896066-24606",
@@ -30,13 +30,13 @@
     "modules/quicknotes.js": "2444461626-9868",
     "modules/dailychecklist.js": "2645318630-9064",
     "modules/showmore.js": "315018622-4788",
-    "changelog.js": "713145087-12516",
+    "changelog.js": "3992920262-13489",
     "modules/about.js": "711925451-14925",
     "modules/settings.js": "2027141178-47941",
     "features/gymguide.js": "2093078466-20648",
     "features/highlowhelper.js": "3890160595-20922",
     "features/blackjackhelper.js": "2221919094-29174",
     "features/pokerhelper.js": "581392143-28786",
-    "features/christmastownhelper.js": "2128196122-63367"
+    "features/christmastownhelper.js": "2422153620-64986"
   }
 }

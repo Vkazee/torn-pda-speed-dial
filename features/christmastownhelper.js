@@ -293,14 +293,22 @@
 .sdct-bonus{padding:8px 0 2px;color:#85b200}
 .sdct-msg{margin-top:8px;color:#85b200}
 .sdct-err{font-weight:700;color:#e0584a}
-.sdct-table{width:100%;border-collapse:collapse;font-size:12px}
-.sdct-table th,.sdct-table td{padding:6px 8px;border:1px solid #3a3a3a;text-align:left}
-.sdct-table th{background:#363636;color:#999;font-weight:400}
-.sdct-table tr:nth-child(even) td{background:#303030}
-.sdct-table img{display:block;height:30px;margin:0 auto}
-.sdct-sum{margin-top:8px;color:#ccc}
+.sdct-mb .sdct-red{box-shadow:inset 0 -2px 0 #e0584a}
+.sdct-fl{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #333}
+.sdct-fl img{flex:none;width:38px;height:38px;object-fit:contain;background:#242424;border:1px solid #1a1a1a;border-radius:4px}
+.sdct-fl .m{flex:1;min-width:0}
+.sdct-fl .n{color:#fff;line-height:1.3;overflow-wrap:anywhere}
+.sdct-fl .s{margin-top:1px;font-size:11px;color:#999}
+.sdct-fl .t{flex:none;max-width:42%;text-align:right;font-weight:700;color:#85b200;white-space:nowrap}
+.sdct-fl .t.no{font-weight:400;color:#777}
+.sdct-stats{display:flex;margin-top:12px;background:#242424;border:1px solid #1c1c1c}
+.sdct-stats div{flex:1;min-width:0;padding:8px 10px}
+.sdct-stats div+div{border-left:1px solid #3a3a3a}
+.sdct-stats span{display:block;font-size:11px;color:#999}
+.sdct-stats b{display:block;margin-top:1px;font-size:13px;color:#fff;overflow-wrap:anywhere}
+.sdct-stats .g b{color:#85b200}
 
-#sdct-chest{position:fixed;top:50px;right:12px;width:230px;z-index:2147483000;padding:0 0 12px;background:#2c2c2c;border:1px solid #1c1c1c;box-shadow:0 6px 18px rgba(0,0,0,.6);user-select:none;-webkit-user-select:none}
+#sdct-chest{position:fixed;top:50px;right:12px;width:230px;z-index:0;padding:0 0 12px;background:#2c2c2c;border:1px solid #1c1c1c;box-shadow:0 6px 18px rgba(0,0,0,.6);user-select:none;-webkit-user-select:none}
 #sdct-chest>*:not(.hd){margin-left:12px;margin-right:12px}
 #sdct-chest .hd{margin-bottom:10px;cursor:grab;touch-action:none}
 #sdct-chest .hb{display:flex;gap:4px}
@@ -327,16 +335,21 @@
 #sdct-chest.min{width:180px}
 #sdct-chest.min .log{display:none}
 
-.sdct-dpad{position:fixed;left:50%;top:60%;z-index:1999;display:none;width:110px;height:110px;transform:translateX(-50%);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:var(--sdct-op,.75)}
+.sdct-dpad{position:fixed;left:50%;margin-left:-55px;top:min(calc(var(--sdct-py,52) * 1% - 110px),calc(100% - 190px));z-index:0;display:none;width:110px;height:110px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;opacity:var(--sdct-op,.75)}
 .sdct-dpad .pad{position:relative;width:110px;height:110px;touch-action:none}
-.sdct-dpad .k{position:absolute;width:32px;height:32px;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(to bottom,#3d3d3d,#2f2f2f);border:1px solid #1a1a1a;border-radius:4px;transition:transform .12s ease,background .12s,box-shadow .12s}
+.sdct-dpad .k,.sdct-dpad .g{position:absolute;display:flex;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(to bottom,#3d3d3d,#2f2f2f);border:1px solid #1a1a1a;border-radius:4px;transition:transform .12s ease,background .12s,box-shadow .12s}
+.sdct-dpad .k{width:32px;height:32px}
+.sdct-dpad .g{width:26px;height:26px}
 .sdct-dpad .k.u{left:39px;top:4px}.sdct-dpad .k.l{left:4px;top:39px}.sdct-dpad .k.r{left:74px;top:39px}.sdct-dpad .k.d{left:39px;top:74px}
+.sdct-dpad .g.nw{left:7px;top:7px}.sdct-dpad .g.ne{left:77px;top:7px}.sdct-dpad .g.sw{left:7px;top:77px}.sdct-dpad .g.se{left:77px;top:77px}
 .sdct-dpad .k.c{left:39px;top:39px;background:none;border-color:transparent}
 .sdct-dpad .k.c b{width:8px;height:8px;border-radius:50%;background:#444}
-.sdct-dpad .k i{width:12px;height:12px;background:#aaa;clip-path:polygon(50% 8%,96% 92%,4% 92%);transition:background .12s}
-.sdct-dpad .k.l i{transform:rotate(-90deg)}.sdct-dpad .k.r i{transform:rotate(90deg)}.sdct-dpad .k.d i{transform:rotate(180deg)}
-.sdct-dpad .k.act{transform:scale(.92);background:linear-gradient(to bottom,#555,#444);box-shadow:inset 0 -2px 0 #85b200}
-.sdct-dpad .k.act i{background:#85b200}
+.sdct-dpad i{width:12px;height:12px;background:#aaa;clip-path:polygon(50% 8%,96% 92%,4% 92%);transition:background .12s}
+.sdct-dpad .g i{width:10px;height:10px}
+.sdct-dpad .l i{transform:rotate(-90deg)}.sdct-dpad .r i{transform:rotate(90deg)}.sdct-dpad .d i{transform:rotate(180deg)}
+.sdct-dpad .nw i{transform:rotate(-45deg)}.sdct-dpad .ne i{transform:rotate(45deg)}.sdct-dpad .sw i{transform:rotate(-135deg)}.sdct-dpad .se i{transform:rotate(135deg)}
+.sdct-dpad .act{transform:scale(.92);background:linear-gradient(to bottom,#555,#444);box-shadow:inset 0 -2px 0 #85b200}
+.sdct-dpad .act i{background:#85b200}
 .sdct-dpad .ind{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:4px;box-shadow:0 0 10px 1px rgba(133,178,0,.55);opacity:0;pointer-events:none;transform:translate(39px,39px);transition:transform .16s cubic-bezier(.2,.8,.2,1),opacity .15s}
 .sdct-dpad .ind.on{opacity:1}
 
@@ -374,10 +387,10 @@
         if (o.color) { const c = p.col && p.col[o.id]; col[o.id] = /^#[0-9a-f]{6}$/i.test(c) ? c : o.color; }   // goes into CSS: only a plain hex colour passes
       });
       const u = p.ui || {};
-      return { chk, col, ui: { ex: u.ex === true, fog: u.fog === true, joy: u.joy === true, chest: false, op: Math.min(1, Math.max(0.2, +u.op || 0.75)) } };
+      return { chk, col, ui: { ex: u.ex === true, fog: u.fog === true, joy: u.joy === true, chest: false, op: Math.min(1, Math.max(0.2, +u.op || 0.75)), py: Math.min(90, Math.max(15, +u.py || 52)) } };
     };
     const prefs = loadPrefs();
-    const savePrefs = () => SD.write(PK, { chk: prefs.chk, col: prefs.col, ui: { ex: prefs.ui.ex, fog: prefs.ui.fog, joy: prefs.ui.joy, op: prefs.ui.op } });
+    const savePrefs = () => SD.write(PK, { chk: prefs.chk, col: prefs.col, ui: { ex: prefs.ui.ex, fog: prefs.ui.fog, joy: prefs.ui.joy, op: prefs.ui.op, py: prefs.ui.py } });
     const found = { items: {} };
     const raw = (SD.read(FK, { items: {} }) || {}).items || {};
     Object.keys(raw).forEach(k => { if (/^\d+$/.test(k) && num(raw[k]) > 0) found.items[k] = num(raw[k]); });
@@ -474,39 +487,44 @@
     // ----- D-pad (sends the arrow keys the game already listens to) -----
     // It lives inside Speed Dial's own root (#sdial): the touch guard in the loader hides every touch* event that starts there from Torn
     // (so its sidebar no longer follows your finger). That is also why the pad uses Pointer Events: touch* events would never reach it.
-    // Hold a button to walk, slide to another one to turn. Fixed spot: centred at the bottom of the map.
+    // 8 directions: the four arrows plus four small diagonal buttons (Torn walks diagonally when two arrow keys are down).
+    // Hold to walk, slide to turn. Fixed spot on the screen (not on the page): it does not move when you scroll.
     const host = () => document.getElementById('sdial') || document.body;
     const dpad = el('div', 'sdct-dpad');
-    dpad.innerHTML = '<div class="pad"><div class="ind"></div><div class="k u"><i></i></div><div class="k l"><i></i></div><div class="k c"><b></b></div><div class="k r"><i></i></div><div class="k d"><i></i></div></div>';
+    dpad.innerHTML = '<div class="pad"><div class="ind"></div><div class="k u"><i></i></div><div class="k l"><i></i></div><div class="k c"><b></b></div><div class="k r"><i></i></div><div class="k d"><i></i></div>' +
+      '<div class="g nw"><i></i></div><div class="g ne"><i></i></div><div class="g sw"><i></i></div><div class="g se"><i></i></div></div>';
     (function dpadInit() {
       const pad = dpad.querySelector('.pad'), ind = dpad.querySelector('.ind');
       const CODE = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
-      const CLS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
-      const POS = { ArrowUp: [39, 4], ArrowLeft: [4, 39], ArrowRight: [74, 39], ArrowDown: [39, 74] };
-      let cur = null, pid = null, wait = null, rep = null;
-      const fire = (k, type, again) => document.dispatchEvent(new KeyboardEvent(type, { key: k, code: k, keyCode: CODE[k], which: CODE[k], repeat: !!again, bubbles: true, cancelable: true }));
-      const stopRepeat = () => { clearTimeout(wait); clearInterval(rep); wait = rep = null; };
+      const ORDER = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];   // every 45 degrees, clockwise from the right (the screen's y axis points down)
+      const KEYS = { N: ['ArrowUp'], NE: ['ArrowUp', 'ArrowRight'], E: ['ArrowRight'], SE: ['ArrowDown', 'ArrowRight'], S: ['ArrowDown'], SW: ['ArrowDown', 'ArrowLeft'], W: ['ArrowLeft'], NW: ['ArrowUp', 'ArrowLeft'] };
+      const CELL = { N: '.u', E: '.r', S: '.d', W: '.l', NE: '.ne', NW: '.nw', SE: '.se', SW: '.sw' };
+      const POS = { N: [39, 4, 1], W: [4, 39, 1], E: [74, 39, 1], S: [39, 74, 1], NW: [4, 4, 0.8], NE: [74, 4, 0.8], SW: [4, 74, 0.8], SE: [74, 74, 0.8] };
+      let cur = null, pid = null;
+      const fire = (k, type) => document.dispatchEvent(new KeyboardEvent(type, { key: k, code: k, keyCode: CODE[k], which: CODE[k], bubbles: true }));
       const set = d => {
         if (d === cur) return;
-        if (cur) { fire(cur, 'keyup'); dpad.querySelector('.k.' + CLS[cur]).classList.remove('act'); }
-        stopRepeat();
+        const was = cur ? KEYS[cur] : [], now = d ? KEYS[d] : [];
+        was.forEach(k => { if (now.indexOf(k) < 0) fire(k, 'keyup'); });       // let go of what is no longer held ...
+        now.forEach(k => { if (was.indexOf(k) < 0) fire(k, 'keydown'); });     // ... then press what is new (N to NE only adds the right arrow)
+        if (cur) pad.querySelector(CELL[cur]).classList.remove('act');
         cur = d;
         if (!cur) { ind.classList.remove('on'); return; }
-        const k = cur;
-        fire(k, 'keydown');
-        dpad.querySelector('.k.' + CLS[k]).classList.add('act');
-        ind.style.transform = 'translate(' + POS[k][0] + 'px,' + POS[k][1] + 'px)';   // the glow glides from one button to the next
+        pad.querySelector(CELL[cur]).classList.add('act');
+        const P = POS[cur];
+        ind.style.transform = 'translate(' + P[0] + 'px,' + P[1] + 'px) scale(' + P[2] + ')';   // the glow glides from one button to the next
         ind.classList.add('on');
         try { if (navigator.vibrate) navigator.vibrate(6); } catch (e) { /* no vibration here */ }
-        wait = setTimeout(() => { rep = setInterval(() => fire(k, 'keydown', true), 110); }, 250);   // like a held key on a keyboard
       };
-      const dirAt = (x, y) => {   // the side the finger is on, seen from the middle of the pad; it takes a clear push to switch axis, so it does not flicker on diagonals
+      const dirAt = (x, y) => {   // the 45-degree sector the finger is in, seen from the middle of the pad
         const r = pad.getBoundingClientRect(), dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
         if (dx * dx + dy * dy < 100) return null;
-        const ax = Math.abs(dx), ay = Math.abs(dy);
-        const wasH = cur === 'ArrowLeft' || cur === 'ArrowRight';
-        const horiz = !cur ? ax > ay : wasH ? !(ay > ax * 1.25) : ax > ay * 1.25;
-        return horiz ? (dx < 0 ? 'ArrowLeft' : 'ArrowRight') : (dy < 0 ? 'ArrowUp' : 'ArrowDown');
+        const a = Math.atan2(dy, dx) * 180 / Math.PI;
+        if (cur) {   // stay in the sector until the finger is clearly inside the next one, so it does not flicker on the edges
+          const off = Math.abs((((a - ORDER.indexOf(cur) * 45) % 360) + 540) % 360 - 180);
+          if (off < 30) return cur;
+        }
+        return ORDER[(Math.round(a / 45) + 8) % 8];
       };
       pad.addEventListener('pointerdown', e => {
         if (pid !== null) return;
@@ -525,20 +543,16 @@
       pad.addEventListener('pointercancel', lift);
       pad.addEventListener('lostpointercapture', lift);
       pad.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });
-      dragCleanup = () => { pid = null; set(null); };   // stop() lets go of the key even in the middle of a hold
+      dragCleanup = () => { pid = null; set(null); };   // stop() lets go of the keys even in the middle of a hold
     })();
 
     function mapBox() { return document.querySelector('.user-map-container') || document.querySelector('.map-overview'); }
-    function dock() {   // fixed spot: horizontally centred on the map, resting on its bottom edge (not over the dialog text under the map)
+    function dock() {   // the pad only shows while a map is on the page (not for a chest or a mini game); where it sits is plain CSS, so scrolling never moves it
       if (dpad.style.display === 'none' || !dpad.isConnected) return;
-      const m = mapBox(), r = m && m.getBoundingClientRect(), h = 110;
-      if (!r || r.height < 80 || r.bottom < h + 40 || r.top > innerHeight - 60) { dpad.style.visibility = 'hidden'; return; }   // no map on screen (a chest, a mini game, scrolled away)
-      dpad.style.visibility = '';
-      const bottom = Math.max(h + 10, Math.min(r.bottom - 10, innerHeight - 64));
-      dpad.style.left = Math.round(r.left + r.width / 2) + 'px';
-      dpad.style.top = Math.round(bottom - h) + 'px';
+      const m = mapBox();
+      dpad.style.visibility = m && m.offsetHeight >= 80 ? '' : 'hidden';
     }
-    const applyOp = () => dpad.style.setProperty('--sdct-op', String(prefs.ui.op));
+    const applyOp = () => { dpad.style.setProperty('--sdct-op', String(prefs.ui.op)); dpad.style.setProperty('--sdct-py', String(prefs.ui.py)); };
     function statusBox() {
       const st = document.querySelector('.status-title');
       return st ? (st.closest('[class*="status-area"]') || (st.parentElement && st.parentElement.parentElement)) : null;
@@ -683,18 +697,22 @@
       const body = modal('Christmas Town Helper options');
       body.appendChild(el('div', 'sdct-bonus', 'Spawn rate bonus: ' + bonusSpawn + '%  |  Speed bonus: ' + bonusSpeed + '%'));
       body.appendChild(el('div', 'sdct-sec first', 'D-pad'));
-      const orow = el('div', 'sdct-row'), olb = el('label', '', 'Transparency'), osl = el('input'), oval = el('span', 'v', Math.round(prefs.ui.op * 100) + '%');
-      osl.type = 'range';
-      osl.min = '20';
-      osl.max = '100';
-      osl.step = '5';
-      osl.value = String(Math.round(prefs.ui.op * 100));
-      osl.addEventListener('input', () => { prefs.ui.op = (+osl.value || 75) / 100; oval.textContent = osl.value + '%'; applyOp(); });
-      osl.addEventListener('change', savePrefs);
-      orow.appendChild(olb);
-      orow.appendChild(osl);
-      orow.appendChild(oval);
-      body.appendChild(orow);
+      const slider = (label, min, max, key, div, unit) => {
+        const row = el('div', 'sdct-row'), lb = el('label', '', label), sl = el('input'), val = el('span', 'v', Math.round(prefs.ui[key] * div) + unit);
+        sl.type = 'range';
+        sl.min = String(min);
+        sl.max = String(max);
+        sl.step = '5';
+        sl.value = String(Math.round(prefs.ui[key] * div));
+        sl.addEventListener('input', () => { prefs.ui[key] = (+sl.value || min) / div; val.textContent = sl.value + unit; applyOp(); });
+        sl.addEventListener('change', savePrefs);
+        row.appendChild(lb);
+        row.appendChild(sl);
+        row.appendChild(val);
+        body.appendChild(row);
+      };
+      slider('Transparency', 20, 100, 'op', 100, '%');
+      slider('Height on screen', 15, 90, 'py', 1, '%');
       const inputs = {};
       let grp = '';
       OPTS.forEach(o => {
@@ -752,25 +770,28 @@
           count += n;
           return { id, name: it.name || 'Item #' + id, n, v, t: n * v };
         }).sort((a, b) => b.t - a.t || b.n - a.n);
-        const wrap = el('div'), tbl = el('table', 'sdct-table'), th = el('tr');
-        wrap.style.overflowX = 'auto';
-        ['Image', 'Item', 'Amount', 'Value', 'Total'].forEach(h => th.appendChild(el('th', '', h)));
-        tbl.appendChild(th);
         rows.forEach(r => {
-          const tr = el('tr'), td = el('td'), im = el('img');
+          const line = el('div', 'sdct-fl'), im = el('img'), mid = el('div', 'm');
           im.src = '/images/items/' + r.id + '/medium.png';
-          im.alt = r.name;
-          td.appendChild(im);
-          tr.appendChild(td);
-          [r.name, String(r.n), r.v ? '$' + fmt(r.v) : '-', r.v ? '$' + fmt(r.t) : '-'].forEach(t => tr.appendChild(el('td', '', t)));
-          tbl.appendChild(tr);
+          im.alt = '';
+          mid.appendChild(el('div', 'n', r.name));
+          mid.appendChild(el('div', 's', r.v ? r.n + ' \u00d7 $' + fmt(r.v) : 'x' + r.n));
+          line.appendChild(im);
+          line.appendChild(mid);
+          line.appendChild(el('div', r.v ? 't' : 't no', r.v ? '$' + fmt(r.t) : 'no value'));
+          body.appendChild(line);
         });
-        wrap.appendChild(tbl);
-        body.appendChild(wrap);
         if (list) {
-          body.appendChild(el('p', 'sdct-sum', 'Total value: $' + fmt(total) + '  |  Items: ' + count + '  |  Average: $' + fmt(count ? total / count : 0)));
+          const st = el('div', 'sdct-stats');
+          [['g', 'Total value', '$' + fmt(total)], ['', 'Items', String(count)], ['', 'Average', '$' + fmt(count ? total / count : 0)]].forEach(c => {
+            const cell = el('div', c[0]);
+            cell.appendChild(el('span', '', c[1]));
+            cell.appendChild(el('b', '', c[2]));
+            st.appendChild(cell);
+          });
+          body.appendChild(st);
         }
-        const del = el('button', 'sdct-blue', 'Delete finds'), area = el('div');
+        const del = el('button', 'sdct-red', 'Delete finds'), area = el('div');
         del.type = 'button';
         del.addEventListener('click', () => {
           area.textContent = '';
@@ -1021,8 +1042,6 @@
     highlightNPC();
     ctx.every(slow, 1500);
     ctx.every(dock, 250);
-    ctx.on(window, 'scroll', dock, { passive: true, capture: true });
-    ctx.on(window, 'resize', dock);
     ctx.every(() => { typoTick(); garlandPaint(); }, 500);
     SD.log(TAG, 'started');
 
